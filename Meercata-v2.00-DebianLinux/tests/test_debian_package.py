@@ -37,11 +37,11 @@ def test_debian_builder_creates_reproducible_verified_binary_packages(
 
     assert first["status"] == "built-and-verified"
     assert first["project_version"] == "2.0.0.dev25"
-    assert first["debian_version"] == "2.0.0~dev25-1"
+    assert first["debian_version"] == "2.0.0~dev25-2"
     assert first["architecture"] == "all"
     assert first["verification"] == {
         "package": "meercata",
-        "version": "2.0.0~dev25-1",
+        "version": "2.0.0~dev25-2",
         "architecture": "all",
         "root_owned_archive_entries": True,
         "manifest_files": first["payload_files"],

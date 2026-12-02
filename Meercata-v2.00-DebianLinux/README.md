@@ -79,7 +79,13 @@ permission failures leave navigation available. `0` or Enter goes back/quits;
 EOF exits, and Ctrl+C at the main prompt exits with code 130. `NO_COLOR` disables
 the orange banner; `TERM=dumb` also disables screen clearing.
 
-The original EVE alert/drop evidence viewer, IDS/IPS start/stop, direct YAML
+Choose **2 → 1 (Watch live IDS alerts)** to follow new EVE alerts on the
+configured interface. Each row shows the event time, rule priority, action,
+and signature. P1 is red, P2 yellow, P3 cyan, and P4 blue. The priority labels
+also work in plain terminals and with `NO_COLOR`. Capture statistics appear in
+plain text as Suricata writes them. Press Ctrl+C to return to the submenu.
+
+IDS/IPS start/stop, direct YAML
 editing, editable defaults, and service/firewall mutations are visibly marked
 unavailable or gated. **Health-transition events are not threat-alert evidence.**
 Public rule promotion remains gated. This restores terminal navigation, not all

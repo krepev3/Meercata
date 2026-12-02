@@ -21,6 +21,7 @@ from meercata.package_builder import ProductionPackageBuilder
 
 DPKG_DEB = "/usr/bin/dpkg-deb"
 SOURCE_DATE_EPOCH = 1786579200
+DEFAULT_DEBIAN_REVISION = 2
 MAX_DEB_BYTES = 128 * 1024 * 1024
 _PROJECT_VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)\.dev([0-9]+)\Z")
 _CONTROL_FIELDS = {
@@ -42,7 +43,7 @@ class DebianPackageBuilder:
         source_root: Path,
         output_dir: Path,
         *,
-        debian_revision: int = 1,
+        debian_revision: int = DEFAULT_DEBIAN_REVISION,
     ) -> None:
         self.source_root = source_root.resolve()
         self.output_dir = _safe_output_directory(output_dir, self.source_root)
@@ -447,7 +448,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("output_dir", type=Path)
     parser.add_argument("--source-root", type=Path, default=Path.cwd())
-    parser.add_argument("--revision", type=int, default=1)
+    parser.add_argument("--revision", type=int, default=DEFAULT_DEBIAN_REVISION)
     return parser
 
 

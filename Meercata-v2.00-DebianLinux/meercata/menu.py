@@ -1,7 +1,7 @@
 """Interactive terminal presentation of the existing, gated v2 CLI.
 
 Opening or navigating the menu does not collect health, start services, or
-create state. Every executable action delegates to a fixed CLI argument list.
+create state. The live alert viewer reads the configured EVE log.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from uuid import UUID
 
 from meercata import __version__
 from meercata.errors import MeercataError
+from meercata.eve_viewer import follow_eve, format_event
 from meercata.health_config import load_health_config
 from meercata.paths import MeercataPaths
 from meercata.pcap_regression import IDENTIFIER
@@ -216,9 +217,7 @@ class TerminalMenu:
 
     def _monitoring(self) -> None:
         self._menu("Threat Monitoring / health events", (
-            ("Threat evidence viewer [not migrated]", self._unavailable(
-                "The v1 EVE alert/drop evidence viewer has not been migrated. "
-                "The working entries below show controller health events, not packet alerts.")),
+            ("Watch live IDS alerts (Ctrl+C to return)", self._watch_alerts),
             ("Last monitoring state", self._command("monitor", "status", "--json", pretty=True)),
             ("Recent health transitions", self._command("monitor", "events", "--json", "--limit", "20", pretty=True)),
             ("Collect and record health now", self._command("monitor", "run", "--json", pretty=True,
@@ -227,6 +226,24 @@ class TerminalMenu:
             ("Watch health (Ctrl+C to stop)", self._command("health", "--watch")),
             ("HTTPS delivery", self._delivery),
         ))
+
+    def _watch_alerts(self) -> None:
+        try:
+            config = load_health_config(self.paths)
+            self._print(f"\nLive IDS alerts on {config.interface} | {config.eve_path}")
+            self._print("Waiting for new alerts and capture statistics. Ctrl+C returns to the menu.\n")
+            for event in follow_eve(config.eve_path):
+                line = format_event(event, config.interface, color=self.color)
+                if line is not None:
+                    print(line, file=self.stdout, flush=True)
+        except KeyboardInterrupt:
+            return
+        except (MeercataError, OSError, ValueError) as exc:
+            self._print(f"[ERR] Cannot watch EVE alerts: {exc}")
+            try:
+                self._read("\nPress Enter to continue...")
+            except KeyboardInterrupt:
+                return
 
     def _delivery(self) -> None:
         self._menu("HTTPS delivery", (

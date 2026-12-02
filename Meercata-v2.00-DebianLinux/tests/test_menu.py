@@ -80,12 +80,11 @@ def test_noninteractive_no_arguments_retains_help(tmp_path):
 
 
 def test_gate_entries_never_dispatch_a_command(tmp_path):
-    script = "1\n1\n\n2\n\n0\n3\n6\n\n7\n\n0\n4\n2\n\n0\n5\n4\n\n0\n2\n1\n\n0\n0\n"
+    script = "1\n1\n\n2\n\n0\n3\n6\n\n7\n\n0\n4\n2\n\n0\n5\n4\n\n0\n0\n"
     code, output, _, calls = exercise(tmp_path, script)
     assert code == 0
     assert calls == []
-    assert output.count("[UNAVAILABLE]") == 7
-    assert "not packet alerts" in output
+    assert output.count("[UNAVAILABLE]") == 6
     assert list(tmp_path.iterdir()) == []
 
 
@@ -265,3 +264,27 @@ def test_no_color_environment_disables_banner_color(tmp_path, monkeypatch):
     monkeypatch.setenv("NO_COLOR", "")
     _, output, _, _ = exercise(tmp_path, "0\n")
     assert "\x1b[38;5;208m" not in output
+
+
+@pytest.mark.parametrize("color", [True, False])
+def test_live_alert_menu_returns_directly_on_interrupt(tmp_path, monkeypatch, color):
+    paths = MeercataPaths.isolated(tmp_path)
+    paths.config_dir.mkdir(parents=True)
+    paths.controller_config_file.write_text('schema_version=1\n[health]\nmode="ids"\ninterface="eth1"\n')
+    def live(path):
+        assert path == paths.suricata_log_dir / "eve.json"
+        yield {"event_type": "alert", "in_iface": "eth1",
+               "alert": {"severity": 1, "action": "allowed", "signature": "Test rule"}}
+        raise KeyboardInterrupt
+    monkeypatch.setattr("meercata.menu.follow_eve", live)
+    monkeypatch.setenv("TERM", "xterm")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    if not color:
+        monkeypatch.setenv("NO_COLOR", "1")
+    code, output, _, calls = exercise(tmp_path, "2\n1\n0\n0\n")
+    assert code == 0 and not calls
+    assert "ALERT [P1 HIGH]  allowed  Test rule" in output
+    assert ("\033[1;31m" in output) == color
+    assert output.count("-- Threat Monitoring / health events --") == 2
+    assert "Press Enter to continue" not in output
+    assert "Bye." in output

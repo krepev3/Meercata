@@ -2,6 +2,14 @@
 
 All notable v2 changes are recorded here. Entries must state the scope, affected production requirement, verification performed, and rollback or compatibility impact.
 
+## 2026-11-29 — Dev25 Debian revision 2, live IDS alerts
+
+The monitoring menu now follows new EVE alerts on the configured interface.
+Rule priority determines the alert color. Text labels and uncolored capture
+counters keep the feed readable in plain terminals. The viewer follows log
+rotation and reads the sensor log using the operator's existing permissions.
+The earlier dev25 VM qualification identifies Debian revision 1.
+
 ## 2026-11-22 — Dev25 installed monitoring and retention qualification
 
 ### Scope and production requirement
