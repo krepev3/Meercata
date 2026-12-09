@@ -82,6 +82,10 @@ class ProductionPackageBuilder:
                 0o755,
                 "ips-lifecycle-launcher",
             ),
+            ("packaging/systemd/system/meercata-alert-delivery.service", "/usr/lib/systemd/system/meercata-alert-delivery.service", 0o644, "systemd-unit"),
+            ("packaging/systemd/system/meercata-alert-delivery.timer", "/usr/lib/systemd/system/meercata-alert-delivery.timer", 0o644, "systemd-unit"),
+            ("packaging/bin/meercata-ids-engine", "/usr/lib/meercata/bin/meercata-ids-engine", 0o755, "ids-lifecycle-launcher"),
+            ("packaging/systemd/system/meercata-suricata-ids.service", "/usr/lib/systemd/system/meercata-suricata-ids.service", 0o644, "systemd-unit"),
             (
                 "packaging/bin/meercata-ips-bootstrap",
                 "/usr/lib/meercata/bin/meercata-ips-bootstrap",
@@ -349,6 +353,9 @@ class ProductionPackageBuilder:
         )
         schema_sources = sorted((self.source_root / "schemas").glob("*.json"))
         if {source.name for source in schema_sources} != {
+            "alerts-v1.schema.json",
+            "ids-alert-delivery-v1.schema.json",
+            "alert-delivery-qualification-v1.schema.json",
             "apt-repository-qualification-v1.schema.json",
             "container-qualification-v1.schema.json",
             "deb-build-v1.schema.json",
@@ -393,6 +400,10 @@ class ProductionPackageBuilder:
             "CHANGELOG.md",
             "HEALTH.md",
             "IPS-SYSTEMD.md",
+            "IDS-LIFECYCLE.md",
+            "IDS-INTERFACE.md",
+            "IDS-ALERT-DELIVERY.md",
+            "IDS-ALERT-DELIVERY-VM.md",
             "MONITORING.md",
             "MONITOR-SYSTEMD-VM.md",
             "NATIVE-DEBIAN.md",
@@ -856,10 +867,13 @@ def _validate_manifest(value: Any) -> None:
 
 def _allowed_file_path(path: PurePosixPath) -> bool:
     exact = {
+        PurePosixPath("/usr/lib/systemd/system/meercata-alert-delivery.service"),
+        PurePosixPath("/usr/lib/systemd/system/meercata-alert-delivery.timer"),
         PurePosixPath("/usr/bin/meercata"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-helper"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-package-lifecycle"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-ips-engine"),
+        PurePosixPath("/usr/lib/meercata/bin/meercata-ids-engine"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-ips-bootstrap"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-ips-guard"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-systemd-vm-qualifier"),
@@ -885,6 +899,7 @@ def _allowed_file_path(path: PurePosixPath) -> bool:
         PurePosixPath("/usr/lib/systemd/system/meercata-monitor-delivery-health.timer"),
         PurePosixPath("/etc/logrotate.d/meercata-monitor"),
         PurePosixPath("/usr/lib/systemd/system/meercata-suricata-ips.service"),
+        PurePosixPath("/usr/lib/systemd/system/meercata-suricata-ids.service"),
         PurePosixPath("/usr/lib/systemd/system/meercata-ips-activate.service"),
         PurePosixPath("/usr/lib/systemd/system/meercata-ips-guard.service"),
         PurePosixPath("/usr/lib/systemd/system/meercata-ips.target"),

@@ -1,0 +1,133 @@
+{
+  "checks_with_pasted_outputs": [
+    {
+      "capture_drop_percent": 0.0,
+      "cpu_percent": 1.8,
+      "interface": "wlan0",
+      "name": "wlan-capture-health",
+      "packet_progress": 152,
+      "rss_percent_host_ram": 2.53,
+      "status": "passed"
+    },
+    {
+      "interface": "wlan0",
+      "name": "wlan-p2-alert",
+      "nearby_stats": {
+        "drops": 0,
+        "packets": 2797
+      },
+      "priority": 2,
+      "signature": "GPL ATTACK_RESPONSE id check returned root",
+      "status": "passed",
+      "timestamp": "2026-12-09T01:39:30.919191+0800"
+    },
+    {
+      "from_interface": "wlan0",
+      "name": "running-wlan-to-ethernet-change",
+      "state": "COMMITTED",
+      "status": "passed",
+      "to_interface": "eth1",
+      "transaction_id": "e2a9b294-e799-4233-8d97-4ccf10f48a88"
+    },
+    {
+      "capture_drop_percent": 0.0,
+      "interface": "eth1",
+      "name": "ethernet-capture-health",
+      "note": "Pasted health report was an initial baseline, with CPU awaiting a second sample.",
+      "packet_counter_first_sample": 1113,
+      "status": "passed"
+    },
+    {
+      "history_scan_limited": true,
+      "interface": "eth1",
+      "name": "ethernet-p2-history",
+      "priority": 2,
+      "signature": "GPL ATTACK_RESPONSE id check returned root",
+      "status": "passed",
+      "timestamp": "2026-12-09T01:48:25.108077+0800"
+    },
+    {
+      "interface": "eth1",
+      "name": "ethernet-p1-viewer-filter",
+      "nearby_stats": {
+        "drops": 0,
+        "packets": 28255,
+        "timestamp": "2026-12-09T02:00:42.159738+0800"
+      },
+      "priority": 1,
+      "signature": "ET CHAT Skype User-Agent detected",
+      "status": "passed",
+      "test": "Harmless HTTP request with User-Agent Skype; existing policy classification maps the rule to P1.",
+      "timestamp": "2026-12-09T02:00:49.354400+0800"
+    }
+  ],
+  "current_read_only_observation": {
+    "configured_interface": "eth1",
+    "configured_unit": "suricata.service",
+    "note": "Service properties confirm running state; these observations do not independently read privileged socket capture statistics.",
+    "service": {
+      "ActiveEnterTimestampMonotonic": "94342712865",
+      "ActiveState": "active",
+      "InvocationID": "42dda5055cfe4550809cb984890b866e",
+      "MainPID": "2780257",
+      "NRestarts": "0",
+      "SubState": "running",
+      "Type": "notify"
+    }
+  },
+  "date": "2026-12-09",
+  "debian_version": "2.0.0~dev28-3",
+  "evidence_basis": {
+    "current_state": "Read-only local configuration and systemctl observation",
+    "pasted_outputs": "User-provided terminal excerpts in this session",
+    "three_final_checks": "User confirmation: ok its working for al 3"
+  },
+  "limitations": [
+    "P1/P2 checks verify selected signatures, severity filtering and presentation, not complete threat coverage.",
+    "Pasted zero-drop samples do not establish a continuous loss-free interval or production capacity.",
+    "The three final functional outcomes are operator-confirmed without individual pasted traces.",
+    "This record supplements the build/namespace and historical VM evidence; it does not transfer those gates to a new environment.",
+    "Public IPS remains gated; automatic background connection following is not enabled."
+  ],
+  "next_step": "30\u201360-minute normal-traffic stability observation with a fixed capture interface; compare first/last health reports and service restart identity",
+  "operator_confirmed_checks": [
+    {
+      "name": "running-ethernet-to-wlan-change",
+      "raw_output_provided": false,
+      "status": "reported-passed"
+    },
+    {
+      "name": "down-interface-refused-with-current-capture-preserved",
+      "raw_output_provided": false,
+      "status": "reported-passed"
+    },
+    {
+      "name": "stop-start-preserves-selected-interface",
+      "raw_output_provided": false,
+      "status": "reported-passed"
+    }
+  ],
+  "package_sha256": "49c3db27157641173c98411e3c7873d5782529cfacd3b779f507e4d07ac7b25a",
+  "readiness_estimate": {
+    "engineering_complete_percent": [
+      85,
+      90
+    ],
+    "method": "Retain the rough existing estimate; basic manual tests do not close sustained-load, delivery, soak and release gates.",
+    "remaining_percent": [
+      10,
+      15
+    ]
+  },
+  "recorded_at": "2026-12-09T02:13:34.563121+08:00",
+  "remaining_gates": [
+    "Bounded sustained resource and scheduled delivery throughput validation",
+    "Representative hardware/load profiling, retention and log-rotation continuity",
+    "Authorized real collector and downstream notification routing",
+    "24\u201372-hour soak and release signing/rollback/rollout"
+  ],
+  "schema_version": 1,
+  "scope": "Operator-driven Kali distribution-service IDS checks; explicit interface selection where routing is ambiguous",
+  "status": "manual-basic-ids-tests-reported-passed",
+  "timezone": "Asia/Kuala_Lumpur"
+}

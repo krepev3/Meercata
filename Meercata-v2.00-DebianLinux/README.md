@@ -4,7 +4,16 @@ Meercata v2.00 is the production-hardening track for the Python Suricata control
 
 ## Current status
 
-**Phase 4 monitoring-delivery foundations and the Phase 5 installed fail-open IPS lifecycle gates are complete through dev24; dev25 adds installed monitoring/retention qualification — not production-ready.**
+**Dev28 detects the OS network connection and configures IDS capture for it. Production deployment, public IPS activation, and live rule promotion remain gated.**
+
+Choose **1 → 1 → 6 (Configure capture interface / detect OS connection)**, then
+press Enter to detect the connection the OS uses. Meercata compares both
+capture and health settings, previews any required changes, updates them
+together after validation, and restarts a running sensor with owned rollback.
+Matching settings need no changes; a stopped sensor stays stopped. Manual
+interface selection remains available. Install the matching `2.0.0~dev28-3`
+package for the fixed helper and permissions. See
+[capture interface selection](IDS-INTERFACE.md) for scope and recovery.
 
 The Python package provides durable transaction primitives, recovery inspection, versioned read-only health collection, isolated RuleOps qualification, socket mediation, and package-owned privilege/supervision. Dev12–dev22 qualified readiness, RuleOps, regression, repository delivery, recovery, fail-open nftables/NFQUEUE, bounded overload, the installed private IPS lifecycle, and durable local monitoring. Dev23 adds scheduled-run freshness, a crash-safe bounded outbox, verified-HTTPS connector contract, exponential retry, durable receipts, and dead letters. Dev24 qualifies real loopback HTTPS, token/CA rotation, collector deduplication, persistent outage recovery, and a delivery-pressure watchdog. Public live rule promotion and IPS activation remain deliberately absent from the CLI while real collector/credential availability, deployment-specific capacity, soak, and release-operations gates remain open.
 
@@ -13,6 +22,34 @@ service-user permissions, credential/CA rotation, timer freshness, log retention
 bounded disk-full behavior, and reboot recovery. See [the VM procedure](MONITOR-SYSTEMD-VM.md)
 and the separately recorded dev25 evidence/report for the executed results.
 
+Dev25 Debian revision `2.0.0~dev25-3` added a direct IDS alert CLI,
+priority filtering, and bounded recent-alert history. Its separate installed IDS
+alert gate passed all 17 checks on Debian 13 with Suricata 8.0.8, including real
+P1–P4 alerts, history/filters/JSON, terminal navigation, log rotation, permissions,
+sensor restart, and reboot recovery. See the
+[IDS alert VM evidence](qualification-evidence/ids-alerts-vm-dev25-rev3.json).
+The earlier monitoring/retention VM report covers revision 1.
+
+Dev26 (`2.0.0~dev26-1`) added `ids start`, `stop`,
+`status`, and explicit interrupted-transaction recovery for a dedicated passive
+IDS service. Configuration opts in through the fixed `health.service_unit`.
+Authoritative lifecycle state is root-private, and only the operator group can
+invoke the fixed privileged actions. See [the IDS lifecycle contract](IDS-LIFECYCLE.md).
+
+Dev27 revision 2 (`2.0.0~dev27-2`) forwards selected IDS
+detections through a separate durable queue using the configured HTTPS collector.
+It adds restart checkpoints, bounded priority selection, interrupted-enqueue
+recovery, visible source gaps, explicit dead-letter retry, and an optional
+unprivileged timer. Local TLS outage/acknowledgement-loss checks are included;
+real collector access and downstream operator notification routing remain open.
+See [IDS alert delivery](IDS-ALERT-DELIVERY.md).
+
+Revision 2 schedules the first alert-worker run relative to timer activation,
+so stopping/re-enabling a timer still schedules a run after prior oneshot state
+has been collected. Recurring delivery remains at one-minute intervals. The
+[installed VM procedure](IDS-ALERT-DELIVERY-VM.md) covers repeated stock firings,
+same-boot timer reactivation, permissions, outage/storage failure and reboot.
+
 ## Implemented CLI
 
 ```text
@@ -20,8 +57,29 @@ meercata                         # terminal menu when stdin/stdout are terminals
 meercata menu                    # explicitly open the terminal menu
 meercata --version
 meercata paths [--json]
+meercata ids status [--json]
+meercata ids interfaces [--json]
+meercata ids configure-interface --auto [--json]
+meercata ids configure-interface --auto --apply --plan PREVIEW_SHA256 [--json]
+meercata ids configure-interface INTERFACE [--json]
+meercata ids configure-interface INTERFACE --apply --plan PREVIEW_SHA256 [--json]
+meercata ids start [--json]
+meercata ids stop [--json]
+meercata ids transactions [--json]
+meercata ids show TRANSACTION_ID [--json]
+meercata ids recover TRANSACTION_ID [--json]
 meercata health [--json]
 meercata health --watch [--json] [--interval SECONDS]
+meercata alerts [--limit 1..100] [--max-priority 1..4] [--json]
+meercata alerts --watch [--max-priority 1..4] [--json]
+meercata alert-delivery collect [--json]
+meercata alert-delivery run [--json]
+meercata alert-delivery deliver [--json]
+meercata alert-delivery status [--json]
+meercata alert-delivery health [--json]
+meercata alert-delivery dead-letters [--limit 1..100] [--json]
+meercata alert-delivery retry EVENT_ID [--json]
+meercata alert-delivery resync --acknowledge-gap [--json]
 meercata monitor run [--json]
 meercata monitor status [--json]
 meercata monitor events [--json] [--limit 1..100]
@@ -84,8 +142,45 @@ configured interface. Each row shows the event time, rule priority, action,
 and signature. P1 is red, P2 yellow, P3 cyan, and P4 blue. The priority labels
 also work in plain terminals and with `NO_COLOR`. Capture statistics appear in
 plain text as Suricata writes them. Press Ctrl+C to return to the submenu.
+Choose **2 → 8 (Recent IDS alerts)** to inspect the latest 20 matching alerts.
 
-IDS/IPS start/stop, direct YAML
+## IDS alert history and live CLI
+
+Read detections from the configured Suricata EVE log without entering the menu:
+
+```console
+python3 -m meercata alerts
+python3 -m meercata alerts --limit 50 --max-priority 2 --json
+python3 -m meercata alerts --watch --max-priority 2
+python3 -m meercata alerts --watch --json
+```
+
+The installed launcher accepts the same arguments as `meercata alerts`.
+`--max-priority 2` selects P1 and P2 alerts; unknown priorities are excluded
+when a priority filter is active. Alerts must name the configured interface in
+`in_iface`. History returns the last matching events in file order, oldest first.
+It scans at most the final 8 MiB of the current log and returns at most 100
+alerts (20 by default). It does not search rotated archives. The JSON history
+envelope follows `schemas/alerts-v1.schema.json`, preserves the EVE fields, and
+reports `scan_limited` when older log content was outside the scan window.
+Text mode reports that limit on stderr. No matches returns success.
+
+`--watch` starts at EOF, follows rotation/truncation, and prints new matching
+alerts plus neutral capture statistics. A priority filter leaves statistics
+visible. `--watch --json` writes one selected EVE event per line with no banner
+on stdout. `--watch` and `--limit` cannot be combined. Ctrl+C returns exit 130;
+an unreadable, missing, or unsafe EVE log returns exit 3. Partial, oversized,
+malformed, and nonfinite JSON records are skipped. Text fields are sanitized
+for terminal display; JSON retains the original fields with control characters
+escaped. These commands use the operator's existing read permissions and create
+no controller state.
+
+Managed IDS start/stop/recovery is available under **1 → 1** with default-no
+confirmation. Initial root configuration and operator-group authorization are
+required. Existing configurations keep distribution-service health unless
+explicitly migrated to the managed IDS unit.
+
+IPS start/stop, direct YAML
 editing, editable defaults, and service/firewall mutations are visibly marked
 unavailable or gated. **Health-transition events are not threat-alert evidence.**
 Public rule promotion remains gated. This restores terminal navigation, not all
@@ -215,6 +310,7 @@ Suricata + kernel packet-processing data plane
 - [Signed APT repository qualification](APT-REPOSITORY.md)
 - [Crash and reboot recovery qualification](RECOVERY-VM.md)
 - [Installed IPS systemd lifecycle](IPS-SYSTEMD.md)
+- [Controlled IDS lifecycle](IDS-LIFECYCLE.md)
 - [Durable monitoring contract](MONITORING.md)
 - [Installed monitoring and retention VM qualification](MONITOR-SYSTEMD-VM.md)
 - [Suricata package qualification](SURICATA-PACKAGES.md)

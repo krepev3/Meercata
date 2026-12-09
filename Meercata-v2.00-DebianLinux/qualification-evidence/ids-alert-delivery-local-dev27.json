@@ -1,0 +1,92 @@
+{
+  "checks": [
+    {
+      "check_id": "alerts.filter-and-tls",
+      "details": {
+        "initialized_at_eof": true,
+        "metadata_only": true,
+        "p1_p2_only": true,
+        "two_delivered": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.restart-checkpoint",
+      "details": {
+        "no_replay": true,
+        "separate_health_queue": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.acknowledgement-loss",
+      "details": {
+        "collector_deduplicated": true,
+        "resent_once": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.tls-identity",
+      "details": {
+        "wrong_hostname_refused": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.outage-durable-backoff",
+      "details": {
+        "restart_honors_backoff": true,
+        "retry_preserved": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.outage-recovery",
+      "details": {
+        "queue_healthy": true,
+        "queued_alert_delivered": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.credential-rejection",
+      "details": {
+        "operator_visible_critical": true,
+        "preserved_dead_letter": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.operator-retry",
+      "details": {
+        "credential_reread": true,
+        "original_identity_retained": true,
+        "queue_healthy": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alerts.local-data",
+      "details": {
+        "private_files": true,
+        "tokens_absent": true
+      },
+      "status": "passed"
+    }
+  ],
+  "collector_unique_events": 5,
+  "limitations": [
+    "Synthetic EVE metadata and a disposable local HTTPS collector; no production destination contacted.",
+    "Real collector authorization, availability and operator notification routing remain unqualified.",
+    "Installed systemd operation, full-ruleset traffic capacity and long-duration soak remain separate gates."
+  ],
+  "project_version": "2.0.0.dev27",
+  "schema_version": 1,
+  "source_sha256": {
+    "alert_delivery.py": "efa1729f79e6e10a93e884402a4dba0739c76813b9b412b9f16cce8ab04dd561",
+    "alert_delivery_qualifier.py": "b1963848b4d0c3c7ac324bcdb541c46da51a36975dc7cb74016d845c87a7d36c",
+    "monitor_delivery.py": "4673576ad1281f0a2e16b882277ffec970930a4f0a5d8b8d649a13b30799347b"
+  },
+  "status": "alert-delivery-local-qualified"
+}

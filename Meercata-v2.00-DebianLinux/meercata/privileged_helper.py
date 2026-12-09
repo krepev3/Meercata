@@ -22,10 +22,12 @@ class PrivilegedHelperService:
         rules: Any,
         health: Any,
         nftables: Any,
+        ids: Any = None,
     ) -> None:
         self.rules = rules
         self.health = health
         self.nftables = nftables
+        self.ids = ids
 
     @classmethod
     def from_paths(cls, paths: MeercataPaths) -> "PrivilegedHelperService":
@@ -33,7 +35,31 @@ class PrivilegedHelperService:
             _LazyRuleService(paths),
             _LazyHealthService(paths),
             _LazyNftablesService(paths),
+            _LazyIdsService(paths),
         )
+
+    def ids_start(self):
+        return self.ids.start()
+
+    def ids_stop(self):
+        return self.ids.stop()
+
+    def ids_transactions(self):
+        return self.ids.transactions()
+
+    def ids_show(self, transaction_id):
+        return self.ids.show(transaction_id)
+
+    def ids_recover(self, transaction_id):
+        return self.ids.recover(transaction_id)
+
+    def interface_plan(self, interface):
+        from meercata.privileged_interface import InterfaceConfiguration
+        return InterfaceConfiguration(self.ids.paths).plan(interface)
+
+    def interface_apply(self, interface, plan_sha256):
+        from meercata.privileged_interface import InterfaceConfiguration
+        return InterfaceConfiguration(self.ids.paths).apply(interface, plan_sha256)
 
     def snapshot(self, transaction_id: str) -> dict[str, object]:
         return self.rules.snapshot(transaction_id)
@@ -64,6 +90,18 @@ class PrivilegedHelperService:
 
     def emergency_bypass(self, reason: str, incident_id: str) -> dict[str, object]:
         return self.nftables.emergency_bypass(reason, incident_id)
+
+
+class _LazyIdsService:
+    def __init__(self, paths):
+        self.paths = paths
+
+    def __getattr__(self, name):
+        from meercata.privileged_ids import PrivilegedIdsService
+
+        if name not in {"start", "stop", "transactions", "show", "recover"}:
+            raise AttributeError(name)
+        return getattr(PrivilegedIdsService.from_paths(self.paths), name)
 
 
 class _LazyNftablesService:
@@ -151,6 +189,16 @@ def build_parser() -> argparse.ArgumentParser:
         operation_parser = operations.add_parser(operation)
         operation_parser.add_argument("transaction_id")
     operations.add_parser("health.socket-snapshot")
+    for operation in ("ids.start", "ids.stop", "ids.transactions"):
+        operations.add_parser(operation)
+    for operation in ("ids.show", "ids.recover"):
+        operations.add_parser(operation).add_argument("transaction_id")
+    operations.add_parser("ids.interface-plan").add_argument("interface")
+    interface_apply = operations.add_parser("ids.interface-apply")
+    interface_apply.add_argument("interface")
+    interface_apply.add_argument("plan_sha256")
+    operations.add_parser("ids.interface-auto-plan")
+    operations.add_parser("ids.interface-auto-apply").add_argument("plan_sha256")
     emergency = operations.add_parser("emergency.bypass")
     emergency.add_argument("reason")
     emergency.add_argument("incident_id")
@@ -171,6 +219,21 @@ def main(
     selected_paths = paths or MeercataPaths.production()
     try:
         service = (service_factory or PrivilegedHelperService.from_paths)(selected_paths)
+        if arguments.operation.startswith("ids."):
+            operation = arguments.operation.split(".")[1]
+            if operation in {"interface-plan", "interface-auto-plan"}:
+                details = service.interface_plan(arguments.interface if operation == "interface-plan" else None)
+            elif operation in {"interface-apply", "interface-auto-apply"}:
+                details = service.interface_apply(arguments.interface if operation == "interface-apply" else None,
+                                                  arguments.plan_sha256)
+            else:
+                method = getattr(service, "ids_" + operation)
+                details = method(arguments.transaction_id) if operation in {"show", "recover"} else method()
+            payload = json.dumps({"schema_version": 1, "status": "ok", "operation": arguments.operation, "details": details}, sort_keys=True)
+            if len(payload.encode()) > MAX_HELPER_RESULT_BYTES:
+                raise PrivilegedOperationError("helper result exceeds 768 KiB")
+            print(payload, file=stdout)
+            return 0
         operations = {
             "rules.snapshot": service.snapshot,
             "rules.activate": service.activate,

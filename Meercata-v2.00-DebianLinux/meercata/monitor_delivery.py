@@ -72,6 +72,25 @@ class DeliveryResult:
     http_status: int | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class DeliveryLocations:
+    outbox_dir: Path
+    dead_letter_dir: Path
+    receipts_file: Path
+    lock_file: Path
+
+    @classmethod
+    def for_channel(cls, paths: MeercataPaths, channel: str) -> DeliveryLocations:
+        if channel not in {"monitor", "alerts"}:
+            raise MonitorDeliveryError("unknown delivery channel")
+        return cls(
+            paths.state_dir / channel / "outbox",
+            paths.state_dir / channel / "dead-letter",
+            paths.log_dir / channel / "delivery-receipts.jsonl",
+            paths.run_dir / channel / "delivery.lock",
+        )
+
+
 class DeliveryTransport(Protocol):
     def send(
         self,
@@ -155,8 +174,13 @@ class DeliveryOutbox:
         config_loader: Callable[[MeercataPaths], DeliveryConfig] = None,
         transport: DeliveryTransport | None = None,
         wall_clock: Callable[[], float] = time.time,
+        channel: str = "monitor",
+        delivery_budget_seconds: float | None = None,
     ) -> None:
         self.paths = paths
+        self.locations = DeliveryLocations.for_channel(paths, channel)
+        self.channel = channel
+        self.delivery_budget_seconds = delivery_budget_seconds
         self.config_loader = config_loader or load_delivery_config
         self.transport = transport or HttpsDeliveryTransport()
         self.wall_clock = wall_clock
@@ -167,12 +191,15 @@ class DeliveryOutbox:
 
     def ensure(self, event: Mapping[str, Any]) -> dict[str, Any]:
         checked_event = _validate_transition(event)
+        expected = "health-transition" if self.channel == "monitor" else "ids-alert"
+        if checked_event["event"] != expected:
+            raise MonitorDeliveryError("event does not belong to this delivery channel")
         event_id = _event_id(checked_event)
         sequence = checked_event["sequence"]
-        lock = ControllerLock(self.paths.monitor_delivery_lock_file)
+        lock = ControllerLock(self.locations.lock_file)
         lock.acquire("monitor-delivery-enqueue")
         with lock:
-            receipts = _read_receipts(self.paths.monitor_receipts_file)
+            receipts = _read_receipts(self.locations.receipts_file)
             completed = receipts.get(event_id)
             if completed is not None and completed["status"] in {
                 "delivered",
@@ -184,10 +211,10 @@ class DeliveryOutbox:
                     "queued": False,
                     "status": completed["status"],
                 }
-            ensure_secure_directory(self.paths.monitor_outbox_dir, mode=0o700)
-            ensure_secure_directory(self.paths.monitor_dead_letter_dir, mode=0o700)
-            pending = _envelope_path(self.paths.monitor_outbox_dir, sequence, event_id)
-            dead = _envelope_path(self.paths.monitor_dead_letter_dir, sequence, event_id)
+            ensure_secure_directory(self.locations.outbox_dir, mode=0o700)
+            ensure_secure_directory(self.locations.dead_letter_dir, mode=0o700)
+            pending = _envelope_path(self.locations.outbox_dir, sequence, event_id)
+            dead = _envelope_path(self.locations.dead_letter_dir, sequence, event_id)
             if dead.exists():
                 envelope = _read_envelope(dead)
                 _require_envelope_identity(envelope, event_id, checked_event)
@@ -206,7 +233,7 @@ class DeliveryOutbox:
                     "queued": False,
                     "status": "pending",
                 }
-            if len(_list_envelopes(self.paths.monitor_outbox_dir, MAX_OUTBOX_ITEMS)) >= MAX_OUTBOX_ITEMS:
+            if len(_list_envelopes(self.locations.outbox_dir, MAX_OUTBOX_ITEMS)) >= MAX_OUTBOX_ITEMS:
                 raise MonitorDeliveryError("monitor delivery outbox is full")
             envelope = {
                 "schema_version": DELIVERY_SCHEMA_VERSION,
@@ -233,20 +260,25 @@ class DeliveryOutbox:
             _validate_ca_file(
                 config.ca_file, production=self.paths == MeercataPaths.production()
             )
-        lock = ControllerLock(self.paths.monitor_delivery_lock_file)
+        lock = ControllerLock(self.locations.lock_file)
         lock.acquire("monitor-delivery-run")
         with lock:
-            ensure_secure_directory(self.paths.monitor_outbox_dir, mode=0o700)
-            ensure_secure_directory(self.paths.monitor_dead_letter_dir, mode=0o700)
-            receipts = _read_receipts(self.paths.monitor_receipts_file)
-            _reconcile_completed(self.paths, receipts)
+            ensure_secure_directory(self.locations.outbox_dir, mode=0o700)
+            ensure_secure_directory(self.locations.dead_letter_dir, mode=0o700)
+            receipts = _read_receipts(self.locations.receipts_file)
+            _reconcile_requeued(self.locations, receipts)
+            _reconcile_completed(self.locations, receipts)
             pending_paths = _list_envelopes(
-                self.paths.monitor_outbox_dir, MAX_OUTBOX_ITEMS
+                self.locations.outbox_dir, MAX_OUTBOX_ITEMS
             )
             now = int(self.wall_clock())
             attempted = delivered = retried = dead_lettered = 0
+            started = time.monotonic()
             for path in pending_paths:
                 if attempted >= config.batch_size:
+                    break
+                if (attempted and self.delivery_budget_seconds is not None
+                        and time.monotonic() - started >= self.delivery_budget_seconds):
                     break
                 envelope = _read_envelope(path)
                 if envelope["next_attempt_epoch"] > now:
@@ -261,7 +293,7 @@ class DeliveryOutbox:
                 attempts = envelope["attempts"] + 1
                 if result.delivered:
                     _append_receipt(
-                        self.paths.monitor_receipts_file,
+                        self.locations.receipts_file,
                         _receipt(envelope, "delivered", attempts, result, now),
                     )
                     _unlink_synced(path)
@@ -278,10 +310,10 @@ class DeliveryOutbox:
                     envelope = _validate_envelope(updated)
                     _atomic_json_write(path, envelope)
                     _append_receipt(
-                        self.paths.monitor_receipts_file,
+                        self.locations.receipts_file,
                         _receipt(envelope, "dead-letter", attempts, result, now),
                     )
-                    _move_to_dead_letter(self.paths, path, envelope)
+                    _move_to_dead_letter(self.locations, path, envelope)
                     dead_lettered += 1
                 else:
                     delay = min(
@@ -299,7 +331,7 @@ class DeliveryOutbox:
                     _atomic_json_write(path, _validate_envelope(updated))
                     retried += 1
             remaining = len(
-                _list_envelopes(self.paths.monitor_outbox_dir, MAX_OUTBOX_ITEMS)
+                _list_envelopes(self.locations.outbox_dir, MAX_OUTBOX_ITEMS)
             )
         return {
             "schema_version": DELIVERY_SCHEMA_VERSION,
@@ -312,15 +344,37 @@ class DeliveryOutbox:
             "pending": remaining,
         }
 
+    def retry_dead_letter(self, event_id: str) -> dict[str, Any]:
+        """Durably authorize a fresh attempt cycle for one preserved alert."""
+        if self.channel != "alerts" or not isinstance(event_id, str) or re.fullmatch(r"[0-9a-f]{64}", event_id) is None:
+            raise MonitorDeliveryError("retry requires a canonical alert event ID")
+        lock = ControllerLock(self.locations.lock_file)
+        lock.acquire("alert-delivery-retry")
+        with lock:
+            receipts = _read_receipts(self.locations.receipts_file)
+            _reconcile_requeued(self.locations, receipts)
+            for path in _list_envelopes(self.locations.dead_letter_dir, MAX_DEAD_LETTERS):
+                envelope = _read_envelope(path)
+                if envelope["event_id"] == event_id:
+                    if len(_list_envelopes(self.locations.outbox_dir, MAX_OUTBOX_ITEMS)) >= MAX_OUTBOX_ITEMS:
+                        raise MonitorDeliveryError("alert delivery outbox is full")
+                    receipt = _receipt(envelope, "requeued", envelope["attempts"],
+                                       DeliveryResult(False, True, "operator-retry"), int(self.wall_clock()))
+                    _append_receipt(self.locations.receipts_file, receipt)
+                    receipts[event_id] = receipt
+                    _reconcile_requeued(self.locations, receipts)
+                    return {"schema_version": 1, "status": "requeued", "event_id": event_id}
+            raise MonitorDeliveryError("alert dead letter was not found")
+
     def status(self) -> dict[str, Any]:
-        lock = ControllerLock(self.paths.monitor_delivery_lock_file)
+        lock = ControllerLock(self.locations.lock_file)
         lock.acquire("monitor-delivery-status")
         with lock:
-            pending = _list_envelopes(self.paths.monitor_outbox_dir, MAX_OUTBOX_ITEMS)
+            pending = _list_envelopes(self.locations.outbox_dir, MAX_OUTBOX_ITEMS)
             dead = _list_envelopes(
-                self.paths.monitor_dead_letter_dir, MAX_DEAD_LETTERS
+                self.locations.dead_letter_dir, MAX_DEAD_LETTERS
             )
-            receipts = _read_receipts(self.paths.monitor_receipts_file)
+            receipts = _read_receipts(self.locations.receipts_file)
             next_attempts = [
                 _read_envelope(path)["next_attempt_epoch"] for path in pending
             ]
@@ -343,29 +397,29 @@ class DeliveryOutbox:
             raise MonitorDeliveryError(
                 f"dead-letter limit must be from 1 to {MAX_DELIVERY_QUERY}"
             )
-        lock = ControllerLock(self.paths.monitor_delivery_lock_file)
+        lock = ControllerLock(self.locations.lock_file)
         lock.acquire("monitor-dead-letter-query")
         with lock:
             paths = _list_envelopes(
-                self.paths.monitor_dead_letter_dir, MAX_DEAD_LETTERS
+                self.locations.dead_letter_dir, MAX_DEAD_LETTERS
             )
             return [_read_envelope(path) for path in paths[-limit:]]
 
     def health(self) -> dict[str, Any]:
         now = int(self.wall_clock())
-        lock = ControllerLock(self.paths.monitor_delivery_lock_file)
+        lock = ControllerLock(self.locations.lock_file)
         lock.acquire("monitor-delivery-health")
         with lock:
             pending_paths = _list_envelopes(
-                self.paths.monitor_outbox_dir, MAX_OUTBOX_ITEMS
+                self.locations.outbox_dir, MAX_OUTBOX_ITEMS
             )
             dead_paths = _list_envelopes(
-                self.paths.monitor_dead_letter_dir, MAX_DEAD_LETTERS
+                self.locations.dead_letter_dir, MAX_DEAD_LETTERS
             )
             envelopes = [_read_envelope(path) for path in pending_paths]
             for path in dead_paths:
                 _read_envelope(path)
-            receipts = _read_receipts(self.paths.monitor_receipts_file)
+            receipts = _read_receipts(self.locations.receipts_file)
         ages: list[int] = []
         unknown_time = False
         for envelope in envelopes:
@@ -446,7 +500,7 @@ def load_delivery_config(paths: MeercataPaths) -> DeliveryConfig:
         raw = _read_config(paths.controller_config_file)
     except Exception as exc:
         raise MonitorDeliveryError(str(exc)) from exc
-    allowed_top = {"schema_version", "health", "rules", "ips", "monitor_delivery"}
+    allowed_top = {"schema_version", "health", "rules", "ips", "monitor_delivery", "alert_forwarding"}
     unknown = set(raw) - allowed_top
     if unknown:
         raise MonitorDeliveryError(
@@ -586,6 +640,12 @@ def _validate_ca_file(path: Path, *, production: bool) -> None:
 
 
 def _validate_transition(value: Mapping[str, Any]) -> dict[str, Any]:
+    if not isinstance(value, Mapping):
+        raise MonitorDeliveryError("delivery event must be an object")
+    if value.get("event") == "ids-alert":
+        from meercata.alert_delivery import validate_alert_event
+
+        return validate_alert_event(value)
     from meercata.monitor import _validate_event
 
     return _validate_event(dict(value))
@@ -745,7 +805,7 @@ def _validate_receipt(value: Any) -> dict[str, Any]:
         raise MonitorDeliveryError("monitor delivery receipt identity is invalid")
     if type(value.get("sequence")) is not int or value["sequence"] < 1:
         raise MonitorDeliveryError("monitor delivery receipt sequence is invalid")
-    if value.get("status") not in {"delivered", "dead-letter"}:
+    if value.get("status") not in {"delivered", "dead-letter", "requeued"}:
         raise MonitorDeliveryError("monitor delivery receipt status is invalid")
     if type(value.get("attempts")) is not int or not 1 <= value["attempts"] <= 20:
         raise MonitorDeliveryError("monitor delivery receipt attempts are invalid")
@@ -788,6 +848,10 @@ def _append_receipt(path: Path, receipt: Mapping[str, Any]) -> None:
     if len(payload) > MAX_RECEIPT_BYTES:
         raise MonitorDeliveryError("monitor delivery receipt exceeds its size limit")
     ensure_secure_directory(path.parent, mode=0o700)
+    if path.exists():
+        raw = _read_regular(path, MAX_RECEIPT_LOG_BYTES, "delivery receipt log")
+        if len(raw.splitlines()) >= MAX_RECEIPTS:
+            raise MonitorDeliveryError("delivery receipt log requires rotation")
     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_CLOEXEC
     if hasattr(os, "O_NOFOLLOW"):
         flags |= os.O_NOFOLLOW
@@ -810,9 +874,9 @@ def _append_receipt(path: Path, receipt: Mapping[str, Any]) -> None:
 
 
 def _reconcile_completed(
-    paths: MeercataPaths, receipts: Mapping[str, Mapping[str, Any]]
+    locations: DeliveryLocations, receipts: Mapping[str, Mapping[str, Any]]
 ) -> None:
-    for path in _list_envelopes(paths.monitor_outbox_dir, MAX_OUTBOX_ITEMS):
+    for path in _list_envelopes(locations.outbox_dir, MAX_OUTBOX_ITEMS):
         envelope = _read_envelope(path)
         receipt = receipts.get(envelope["event_id"])
         if receipt is None:
@@ -820,22 +884,38 @@ def _reconcile_completed(
         if receipt["status"] == "delivered":
             _unlink_synced(path)
         elif receipt["status"] == "dead-letter":
-            _move_to_dead_letter(paths, path, envelope)
+            _move_to_dead_letter(locations, path, envelope)
+
+
+def _reconcile_requeued(
+    locations: DeliveryLocations, receipts: Mapping[str, Mapping[str, Any]]
+) -> None:
+    for path in _list_envelopes(locations.dead_letter_dir, MAX_DEAD_LETTERS):
+        envelope = _read_envelope(path)
+        receipt = receipts.get(envelope["event_id"])
+        if receipt is None or receipt["status"] != "requeued":
+            continue
+        pending = _envelope_path(locations.outbox_dir, envelope["sequence"], envelope["event_id"])
+        if not pending.exists() and len(_list_envelopes(locations.outbox_dir, MAX_OUTBOX_ITEMS)) >= MAX_OUTBOX_ITEMS:
+            raise MonitorDeliveryError("delivery outbox is full during retry recovery")
+        envelope.update({"attempts": 0, "next_attempt_epoch": 0, "last_error": None})
+        _atomic_json_write(pending, _validate_envelope(envelope))
+        _unlink_synced(path)
 
 
 def _move_to_dead_letter(
-    paths: MeercataPaths, pending: Path, envelope: Mapping[str, Any]
+    locations: DeliveryLocations, pending: Path, envelope: Mapping[str, Any]
 ) -> None:
     dead = _envelope_path(
-        paths.monitor_dead_letter_dir, envelope["sequence"], envelope["event_id"]
+        locations.dead_letter_dir, envelope["sequence"], envelope["event_id"]
     )
     if not dead.exists() and len(
-        _list_envelopes(paths.monitor_dead_letter_dir, MAX_DEAD_LETTERS)
+        _list_envelopes(locations.dead_letter_dir, MAX_DEAD_LETTERS)
     ) >= MAX_DEAD_LETTERS:
         raise MonitorDeliveryError("monitor dead-letter directory is full")
     os.replace(pending, dead)
-    _sync_directory(paths.monitor_outbox_dir)
-    _sync_directory(paths.monitor_dead_letter_dir)
+    _sync_directory(locations.outbox_dir)
+    _sync_directory(locations.dead_letter_dir)
 
 
 def _unlink_synced(path: Path) -> None:

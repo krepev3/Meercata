@@ -35,6 +35,7 @@ def _prepared() -> dict:
 @pytest.mark.parametrize("phase", ["prepare", "verify"])
 @pytest.mark.parametrize("bad", ["confirmation", "image"])
 def test_cli_guard_precedes_every_command_and_write(monkeypatch, phase, bad) -> None:
+    monkeypatch.setattr(qualifier, "__version__", qualifier.QUALIFIED_PROJECT_VERSION)
     def forbidden(*args, **kwargs):
         pytest.fail("a command or workspace mutation preceded the disposable VM guard")
 

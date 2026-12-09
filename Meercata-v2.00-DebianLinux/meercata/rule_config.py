@@ -53,6 +53,7 @@ def load_rule_config(paths: MeercataPaths) -> RuleConfig:
         "rules",
         "ips",
         "monitor_delivery",
+        "alert_forwarding",
     }
     if unknown_top:
         raise RuleConfigurationError(

@@ -119,6 +119,9 @@ class StagedImageQualifier:
                         "meercata-monitor-delivery-health.service",
                         "meercata-monitor-delivery-health.timer",
                         "meercata-suricata-ips.service",
+                        "meercata-suricata-ids.service",
+                        "meercata-alert-delivery.service",
+                        "meercata-alert-delivery.timer",
                         "meercata-ips-activate.service",
                         "meercata-ips-guard.service",
                         "meercata-ips.target",
@@ -127,7 +130,7 @@ class StagedImageQualifier:
                     timeout_seconds=30,
                 ),
             )
-            checks.append(_passed("systemd.units", {"verified_units": 15}))
+            checks.append(_passed("systemd.units", {"verified_units": 18}))
             self._run(
                 "sysusers.materialize",
                 CommandDefinition.fixed(
@@ -150,7 +153,7 @@ class StagedImageQualifier:
                 ),
             )
             _validate_tmpfiles_dry_run(tmpfiles.stdout + tmpfiles.stderr)
-            checks.append(_passed("tmpfiles.dry-run", {"managed_directories": 12}))
+            checks.append(_passed("tmpfiles.dry-run", {"managed_directories": 17}))
 
         return {
             "schema_version": 1,
@@ -202,6 +205,7 @@ class StagedImageQualifier:
             "basic.target",
             "timers.target",
             "network-pre.target",
+            "network-online.target",
             "multi-user.target",
         ):
             _write_new(
@@ -324,12 +328,17 @@ def _validate_tmpfiles_policy(root: Path) -> None:
         "/var/lib/meercata/privileged/transactions": ("0700", "root", "root"),
         "/var/log/meercata": ("1770", "root", "meercata-operators"),
         "/var/log/meercata/privileged": ("0700", "root", "root"),
-        "/run/meercata": ("0770", "root", "meercata-operators"),
+        "/run/meercata": ("1770", "root", "meercata-operators"),
         "/var/lib/meercata/monitor": ("0700", "meercata", "meercata"),
+        "/var/lib/meercata/alerts": ("0700", "meercata", "meercata"),
         "/var/lib/meercata/monitor/outbox": ("0700", "meercata", "meercata"),
+        "/var/lib/meercata/alerts/outbox": ("0700", "meercata", "meercata"),
         "/var/lib/meercata/monitor/dead-letter": ("0700", "meercata", "meercata"),
+        "/var/lib/meercata/alerts/dead-letter": ("0700", "meercata", "meercata"),
         "/var/log/meercata/monitor": ("0700", "meercata", "meercata"),
+        "/var/log/meercata/alerts": ("0700", "meercata", "meercata"),
         "/run/meercata/monitor": ("0700", "meercata", "meercata"),
+        "/run/meercata/alerts": ("0700", "meercata", "meercata"),
     }
     try:
         lines = (root / "usr/lib/tmpfiles.d/meercata.conf").read_text().splitlines()
@@ -342,6 +351,7 @@ def _validate_tmpfiles_policy(root: Path) -> None:
         "/run/meercata": "u:meercata:--x",
     }
     observed_acls: dict[str, str] = {}
+    observed_files = {}
     for line in lines:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -353,6 +363,8 @@ def _validate_tmpfiles_policy(root: Path) -> None:
             observed[fields[1]] = (fields[2], fields[3], fields[4])
         elif fields[0] == "a+" and fields[1] not in observed_acls:
             observed_acls[fields[1]] = fields[6]
+        elif fields[0] == "f" and fields[1] not in observed_files:
+            observed_files[fields[1]] = (fields[2], fields[3], fields[4])
         else:
             raise QualificationError("tmpfiles policy contains an invalid entry")
     missing = set(expected) - set(observed)
@@ -362,6 +374,8 @@ def _validate_tmpfiles_policy(root: Path) -> None:
         raise QualificationError("tmpfiles policy mode or ownership is invalid")
     if observed_acls != expected_acls:
         raise QualificationError("tmpfiles service traversal ACL is invalid")
+    if observed_files != {"/run/meercata/controller.lock": ("0660", "root", "meercata-operators")}:
+        raise QualificationError("tmpfiles controller lock ownership or mode is invalid")
 
 
 def _validate_tmpfiles_dry_run(output: str) -> None:
@@ -374,10 +388,15 @@ def _validate_tmpfiles_dry_run(output: str) -> None:
         "/var/log/meercata/privileged",
         "/run/meercata",
         "/var/lib/meercata/monitor",
+        "/var/lib/meercata/alerts",
         "/var/lib/meercata/monitor/outbox",
+        "/var/lib/meercata/alerts/outbox",
         "/var/lib/meercata/monitor/dead-letter",
+        "/var/lib/meercata/alerts/dead-letter",
         "/var/log/meercata/monitor",
+        "/var/log/meercata/alerts",
         "/run/meercata/monitor",
+        "/run/meercata/alerts",
     }
     if any(path not in output for path in required):
         raise QualificationError("tmpfiles dry-run omitted a managed directory")

@@ -1,0 +1,31 @@
+{
+  "byte_identical_builds": 2,
+  "date": "2026-12-08",
+  "debian_version": "2.0.0~dev25-3",
+  "environment": {
+    "architecture": "x86_64",
+    "python": "3.14.10"
+  },
+  "limitations": [
+    "No installed Debian VM or real-sensor traffic qualification was performed for revision 3; the earlier dev25 VM report covers revision 1.",
+    "Alert history scans only the final 8 MiB of the current EVE log and returns at most 100 matching events; rotated archives are excluded.",
+    "External collector delivery, target-hardware capacity, long-duration soak and release operations remain open.",
+    "Public IDS/IPS lifecycle controls and live rule promotion remain gated."
+  ],
+  "package": {
+    "artifact": "meercata_2.0.0~dev25-3_all.deb",
+    "payload_files": 164,
+    "sha256": "ca10f943dfdf41eec6796817721e71ebbfbcbad601ff25a5085b4cd799d30611",
+    "size_bytes": 215508
+  },
+  "project_version": "2.0.0.dev25",
+  "regression": {
+    "frozen_v1_manifest_files_unchanged": 20,
+    "v2_failed": 0,
+    "v2_passed": 589,
+    "v2_skipped": 0
+  },
+  "schema_version": 1,
+  "scope": "Read-only IDS alert history, live CLI, priority filtering and EVE filename preservation",
+  "staged_image_checks": 6
+}

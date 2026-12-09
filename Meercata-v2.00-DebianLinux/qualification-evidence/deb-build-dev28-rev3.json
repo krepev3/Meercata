@@ -1,0 +1,21 @@
+{
+  "architecture": "all",
+  "artifact": "meercata_2.0.0~dev28-3_all.deb",
+  "debian_version": "2.0.0~dev28-3",
+  "payload_directories": 12,
+  "payload_files": 181,
+  "project_version": "2.0.0.dev28",
+  "schema_version": 1,
+  "sha256": "49c3db27157641173c98411e3c7873d5782529cfacd3b779f507e4d07ac7b25a",
+  "size_bytes": 251496,
+  "status": "built-and-verified",
+  "verification": {
+    "active_configuration_included": false,
+    "architecture": "all",
+    "maintainer_scripts": 4,
+    "manifest_files": 181,
+    "package": "meercata",
+    "root_owned_archive_entries": true,
+    "version": "2.0.0~dev28-3"
+  }
+}

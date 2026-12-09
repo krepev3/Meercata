@@ -1,0 +1,10 @@
+{
+  "scope": "Offline strict validation of edited full-distribution YAML with installed Suricata; no service changes",
+  "source_yaml_sha256": "9a83ebcd3592f05db1073e0e579267aa15a6b561ad97edb3a4796320306586b6",
+  "candidate_yaml_sha256": "19ba0c25c1c1bfa607cd266ce11438c0e69142dbc077f439921532d9200e5a5a",
+  "previous_interface": "mrc-ids0",
+  "new_interface": "wlan0",
+  "exit_code": 0,
+  "stdout": "i: suricata: This is Suricata version 8.0.7 RELEASE running in SYSTEM mode\nW: mpm-hs: Failed to create Hyperscan cache folder, make sure the  parent folder is writeable or adjust sgh-mpm-caching-path setting (/var/lib/suricata/cache/sgh)\ni: suricata: Configuration provided was successfully loaded. Exiting.",
+  "stderr": ""
+}

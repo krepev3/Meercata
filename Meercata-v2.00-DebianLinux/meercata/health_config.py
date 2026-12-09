@@ -93,6 +93,13 @@ class HealthConfig:
     eve_path: Path
     socket_path: Path
     thresholds: HealthThresholds
+    service_unit: str = ""
+
+    @property
+    def systemd_unit(self) -> str:
+        return self.service_unit or (
+            "meercata-suricata-ips.service" if self.mode == "ips" else "suricata.service"
+        )
 
     @property
     def expected_capture_mode(self) -> str:
@@ -105,6 +112,7 @@ _HEALTH_KEYS = {
     "queue",
     "eve_path",
     "socket_path",
+    "service_unit",
     *HealthThresholds.__dataclass_fields__.keys(),
 }
 
@@ -119,6 +127,7 @@ def load_health_config(paths: MeercataPaths) -> HealthConfig:
         "rules",
         "ips",
         "monitor_delivery",
+        "alert_forwarding",
     }
     if unknown_top:
         raise HealthConfigurationError(
@@ -137,6 +146,10 @@ def load_health_config(paths: MeercataPaths) -> HealthConfig:
     mode = _required_string(health, "mode").lower()
     if mode not in {"ids", "ips"}:
         raise HealthConfigurationError("health.mode must be 'ids' or 'ips'")
+    service_unit = health.get("service_unit", "")
+    allowed_units = {"", "suricata.service", "meercata-suricata-ids.service"} if mode == "ids" else {"", "meercata-suricata-ips.service"}
+    if not isinstance(service_unit, str) or service_unit not in allowed_units:
+        raise HealthConfigurationError("health.service_unit is not allowlisted for the configured mode")
     interface = _required_string(health, "interface")
     if INTERFACE_PATTERN.fullmatch(interface) is None:
         raise HealthConfigurationError("health.interface is invalid")
@@ -145,6 +158,7 @@ def load_health_config(paths: MeercataPaths) -> HealthConfig:
         health.get("eve_path", str(paths.suricata_log_dir / "eve.json")),
         "eve_path",
         paths.suricata_log_dir,
+        preserve_path=True,
     )
     socket_path = _managed_path(
         health.get(
@@ -160,7 +174,7 @@ def load_health_config(paths: MeercataPaths) -> HealthConfig:
         threshold_values[name] = _number(health.get(name, default), name)
     thresholds = HealthThresholds(**threshold_values)
     thresholds.validate()
-    return HealthConfig(mode, interface, queue, eve_path, socket_path, thresholds)
+    return HealthConfig(mode, interface, queue, eve_path, socket_path, thresholds, service_unit)
 
 
 def _read_config(path: Path) -> Mapping[str, Any]:
@@ -220,13 +234,16 @@ def _number(value: Any, name: str) -> float:
     return float(value)
 
 
-def _managed_path(value: Any, name: str, root: Path) -> Path:
+def _managed_path(value: Any, name: str, root: Path, *, preserve_path: bool = False) -> Path:
     if not isinstance(value, str) or not value:
         raise HealthConfigurationError(f"health.{name} must be an absolute path")
     candidate = Path(value)
     if not candidate.is_absolute():
         raise HealthConfigurationError(f"health.{name} must be an absolute path")
     try:
-        return require_within(candidate, root)
+        resolved = require_within(candidate, root)
     except (UnsafePathError, OSError, ValueError) as exc:
         raise HealthConfigurationError(f"health.{name} is outside {root}") from exc
+    # EVE readers must check/open the configured name, including after rotation.
+    # Resolving it here would hide a symlink from their no-follow/lstat checks.
+    return candidate if preserve_path else resolved

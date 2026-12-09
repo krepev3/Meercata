@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-09",
+  "debian_version": "2.0.0~dev28-1",
+  "deployment": {
+    "host_configuration_changed_by_development": false,
+    "host_package_updated": false,
+    "host_sensor_restarted_by_development": false,
+    "previous_dev27_revision2_artifact_unchanged": true,
+    "public_ips_enabled": false
+  },
+  "implemented": [
+    "Existing interface inventory with current interface and link state",
+    "Menu 1/1/6 with default-no confirmation and reviewed preview digest",
+    "Coordinated comment-preserving controller TOML and AF_PACKET YAML editing",
+    "Strict candidate validation; restart running sensor and preserve stopped state",
+    "Root-private backups, preserved ownership/modes/ACLs and shared controller locking",
+    "Owned rollback and explicit recovery at durable interruption boundaries",
+    "Fixed helper permissions; no caller-supplied unit, executable or file paths",
+    "Visible explicit alert-checkpoint resync requirement; queued delivery state preserved"
+  ],
+  "limitations": [
+    "Restart/rollback integration tests use isolated filesystems and simulated service backends.",
+    "Actual installed Wi-Fi/Ethernet switching remains to be verified on hardware.",
+    "Existing alert forwarding checkpoints require explicit reviewed resync after source-interface changes.",
+    "Managed IDS restart retains Debian 13 x86-64 qualification gate; Kali distribution AF_PACKET path is separate.",
+    "Automatic connection/default-route following and multi-interface/complex YAML editing are outside this feature.",
+    "Historical dev27 installed/load evidence has not been transferred to the new dev28 package."
+  ],
+  "package": {
+    "architecture": "all",
+    "artifact": "meercata_2.0.0~dev28-1_all.deb",
+    "debian_version": "2.0.0~dev28-1",
+    "payload_directories": 12,
+    "payload_files": 181,
+    "project_version": "2.0.0.dev28",
+    "schema_version": 1,
+    "sha256": "a557b174bbb70d8a6f059dbb01314386590083bf985decb4f51c963fee57cd80",
+    "size_bytes": 247552,
+    "status": "built-and-verified",
+    "verification": {
+      "active_configuration_included": false,
+      "architecture": "all",
+      "maintainer_scripts": 4,
+      "manifest_files": 181,
+      "package": "meercata",
+      "root_owned_archive_entries": true,
+      "version": "2.0.0~dev28-1"
+    }
+  },
+  "privilege_policy": {
+    "interface_configuration": "root / meercata-operators only",
+    "monitoring_service_identity": "read-only health authorization retained",
+    "visudo_syntax": "passed"
+  },
+  "project_version": "2.0.0.dev28",
+  "readiness_estimate": {
+    "ids_engineering_complete_percent": [
+      85,
+      90
+    ],
+    "method": "Rough prior estimate retained; interface usability does not close sustained delivery, hardware, soak or release gates.",
+    "remaining_percent": [
+      10,
+      15
+    ]
+  },
+  "real_engine_validation": "ids-interface-engine-dev28.json",
+  "regression": {
+    "failed": 0,
+    "frozen_v1_manifest_files_unchanged": 20,
+    "passed": 789,
+    "skipped": 0
+  },
+  "schema_version": 1,
+  "scope": "Confirmed passive IDS interface inventory, preview and transactional configuration",
+  "source_sha256": {
+    "IDS-INTERFACE.md": "e361e29a7fcdf49e4aa3c3323998bc17b6cd9a95db46f1a0b44bb937f235a4f6",
+    "meercata/cli.py": "a4391477a6d420e8bd360094f38075e16d1cb70fb2df9231801b2ee9e92ee696",
+    "meercata/ids.py": "8e22005b35ffcffc7557026d9ebd0fe4492ea849c6a267d61b077a8ff52bf9d2",
+    "meercata/menu.py": "46b9ea9daf1e0d818657c6861ba77f7d31029192046c340f152569a62fcef2e4",
+    "meercata/network_interfaces.py": "7ca3c7de3a7fd3c6047f23ae9764c9139df125db869c4b3ac90b6f7758a0ddae",
+    "meercata/privileged_helper.py": "fff6558bb42fe17c7a2be7885c6c9a81b7ec3ce824b616a26f215c9bd963ab25",
+    "meercata/privileged_ids.py": "3683a4c2b6f135b913b4507dac654518e9270baa5c3b0582f34660f89057dd39",
+    "meercata/privileged_interface.py": "ca0905fe5cc084cc9b1ce4b17907468ba7c9d370f8d9c31b1a025d52ac2771c9",
+    "packaging/sudoers.d/meercata": "93ad69495ef75e056dc543026765fbd9a6b7f8cbbfb64f370bc17a4498c47411",
+    "tests/test_interface_configuration.py": "b86bb3f054a2a24cce41de7d3cc161d64cc7ae6325d139fecec8b4b2d2d01daf"
+  }
+}

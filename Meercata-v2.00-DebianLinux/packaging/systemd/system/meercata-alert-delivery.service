@@ -1,0 +1,35 @@
+[Unit]
+Description=Forward IDS detection alerts to the HTTPS collector
+Documentation=file:/usr/share/doc/meercata/IDS-ALERT-DELIVERY.md
+Wants=network-online.target
+After=network-online.target meercata-suricata-ids.service
+
+[Service]
+Type=oneshot
+User=meercata
+Group=meercata
+ExecStart=/usr/bin/meercata alert-delivery run --json
+UMask=0077
+TimeoutStartSec=75s
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectProc=invisible
+ProcSubset=pid
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/meercata/alerts /var/log/meercata/alerts /run/meercata/alerts
+
+# No [Install] section: the timer is the supported activation path.

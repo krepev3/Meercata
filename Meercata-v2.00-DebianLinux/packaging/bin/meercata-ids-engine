@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""Installed launcher for the fixed AF_PACKET IDS engine."""
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/usr/lib/meercata/python")
+
+from meercata.ids_engine import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())

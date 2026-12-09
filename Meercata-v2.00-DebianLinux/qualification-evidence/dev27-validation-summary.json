@@ -1,0 +1,62 @@
+{
+  "byte_identical_builds": 2,
+  "cleanup": {
+    "external_destination_contacted": false,
+    "host_package_installed": false,
+    "host_sensor_services_changed": false,
+    "local_tls_collectors_stopped": true,
+    "temporary_build_and_test_directories_removed": true,
+    "temporary_ca_keys_removed": true
+  },
+  "date": "2026-12-08",
+  "evidence": [
+    "deb-build-dev27.json",
+    "staged-dev27.json",
+    "ids-alert-delivery-local-dev27.json"
+  ],
+  "limitations": [
+    "Synthetic EVE metadata and a disposable local HTTPS collector; no production destination contacted.",
+    "Real collector authorization, availability and operator notification routing remain unqualified.",
+    "Installed systemd operation, full-ruleset traffic capacity and long-duration soak remain separate gates.",
+    "EVE rotation requires rename/create with the old inode retained as eve.json.1; copytruncate is unsupported.",
+    "Collector idempotency is required. Distinct source records remain separate detections even if signatures match.",
+    "Delivery is bounded at 1000 pending/1000 dead letters; current receipt journal requires rotation at 10000 entries or 8 MiB."
+  ],
+  "local_tls_checks": 9,
+  "next_milestone": "Configure a real collector and qualify installed alert-worker scheduling/outage/notification routing before full-ruleset load and soak testing",
+  "package": {
+    "artifact": "meercata_2.0.0~dev27-1_all.deb",
+    "payload_files": 177,
+    "sha256": "a4ed869c18702cf61d089981ecd71a8803ba866c2537a404bc56a3cfd85c7ff2",
+    "size_bytes": 236480
+  },
+  "project_version": "2.0.0.dev27",
+  "readiness_estimate": {
+    "ids_engineering_complete_percent": [
+      80,
+      85
+    ],
+    "method": "Unweighted engineering estimate; retain the range until actual collector and deployment gates pass.",
+    "remaining_percent": [
+      15,
+      20
+    ]
+  },
+  "regression": {
+    "frozen_v1_manifest_files_unchanged": 20,
+    "v2_failed": 0,
+    "v2_passed": 681,
+    "v2_skipped": 0
+  },
+  "remaining_gates": [
+    "Real HTTPS collector URL/authorization and downstream operator notification routing",
+    "Installed alert-worker scheduling, permissions, retention and restart qualification for dev27",
+    "Full-ruleset target-hardware traffic capacity/loss thresholds and deployment log-rotation frequency",
+    "24\u201372-hour soak, sustained storage pressure and operational recovery",
+    "Release signing, rollback and rollout; public IPS activation and rule promotion remain gated"
+  ],
+  "runtime_source_files_matching_qualified_artifact": 63,
+  "schema_version": 1,
+  "scope": "IDS detection forwarding through a separate durable HTTPS queue; local collector qualification",
+  "staged_checks": 6
+}

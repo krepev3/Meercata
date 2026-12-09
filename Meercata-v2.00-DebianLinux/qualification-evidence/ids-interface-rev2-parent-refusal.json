@@ -1,0 +1,13 @@
+{
+  "active_files_unchanged": true,
+  "ancestor_modes": {
+    "/var": "0o755",
+    "/var/lib": "0o755",
+    "/var/lib/meercata": "0o1770"
+  },
+  "package_sha256": "eacaffd6dd4153d0733a23152620819c98e1837faff15d306cf0a8ee66d49486",
+  "phase": "staged",
+  "service_commands": [],
+  "state": "ROLLED_BACK",
+  "status": "revision2-parent-refusal-reproduced"
+}

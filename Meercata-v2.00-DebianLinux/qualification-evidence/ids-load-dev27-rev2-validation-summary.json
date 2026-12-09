@@ -1,0 +1,279 @@
+{
+  "alert_pressure": {
+    "dead_letters": 0,
+    "delivery": {
+      "backpressure_observed": true,
+      "collector_duplicates": 0,
+      "collector_unique_events": 4244,
+      "drain_seconds": 34.086,
+      "manual_batch_size": 100,
+      "pending_after_drain": 0,
+      "pending_peak_after_batch": 900,
+      "runs": 12
+    },
+    "enqueue_intent_preserved": true,
+    "injected_canaries": 1200,
+    "outbox_limit_reached": 1000,
+    "resumed_all_canaries": 1200,
+    "source_gap_count": 0
+  },
+  "all_primary_oracles_matched_before_shutdown": true,
+  "cleanup": {
+    "guest_replay_topology_removed": true,
+    "guest_sensor_disabled_and_stopped": true,
+    "host_package_installed": false,
+    "host_sensor_services_changed": false,
+    "host_vm_and_seed_stopped": true,
+    "original_controller_config_restored": true,
+    "production_alert_destination_contacted": false,
+    "temporary_guest_credentials_and_keys_removed": true,
+    "temporary_images_and_ssh_key_removed": true
+  },
+  "date": "2026-12-08",
+  "debian_version": "2.0.0~dev27-2",
+  "evidence": [
+    "ids-full-ruleset-load-vm-dev27-rev2.json",
+    "ids-load-live-oracles-dev27-rev2.json",
+    "ids-load-runtime-ruleset-dev27-rev2.json",
+    "ids-load-profiles-dev27-rev2.csv",
+    "ids-load-profile-dev27-rev2.png",
+    "ids-load-counter-calibration-dev27-rev2.json"
+  ],
+  "guest": {
+    "capture_workers": 2,
+    "machine": "q35,accel=kvm,smm=off",
+    "memory_mib": 4096,
+    "network": "Guest-only veth replay; no replay namespace routes, no sensor IP address, IPv4 forwarding disabled; host SSH/seed bind only to loopback",
+    "overlay_gib": 12,
+    "vcpus": 4
+  },
+  "highest_capture_oracle_clean_requested_pps": 50000,
+  "independent_live_oracle_confirmations": 5,
+  "input_cache": {
+    "directory": "dist/qualification-inputs/ids-load-dev27-rev2",
+    "files": {
+      "counter-calibration-trace.txt": {
+        "sha256": "bc5797c81cf934061a2ddb043387e23b8a6f471dc726200a2c260bfac7279156",
+        "size_bytes": 22165
+      },
+      "merged-rules.gz": {
+        "sha256": "64fbcf21dbe8d46c62ff81e82827b275ee10bdd68e48680594645e6bc73c5e06",
+        "size_bytes": 3745208
+      },
+      "snapshot.json": {
+        "sha256": "f8406bd23100b25dcabd21f31350b7c99ea20135df89315977d2aa2457481938",
+        "size_bytes": 604
+      },
+      "suricata-load.yaml": {
+        "sha256": "9a83ebcd3592f05db1073e0e579267aa15a6b561ad97edb3a4796320306586b6",
+        "size_bytes": 9674
+      },
+      "upstream-et-open.tar.gz": {
+        "sha256": "a6e44791df175efe3b25376b5c7eb02cf9bc4ef772e746d3fb59278a8dfbf456",
+        "size_bytes": 5688046
+      }
+    },
+    "git_ignored": true,
+    "permissions": "directory 0700; files 0600"
+  },
+  "installed_load_checks": 13,
+  "limitations": [
+    "Four-vCPU 4-GiB VM, two AF_PACKET workers and a guest-only veth; this is not physical NIC or deployment capacity.",
+    "Ten-second, tiny-frame benign-dominant synthetic profiles, not a representative production traffic mix or soak.",
+    "Capture measurement pauses alert delivery, followed by bounded manual service-user drains with batch_size=100; scheduled throughput is not established.",
+    "Four ET/Open oracle identities and a supplemental private canary measure this corpus, not complete detection coverage.",
+    "Collector is guest loopback. Real operator notification routing, hardware tuning, sustained storage pressure and release operations remain open.",
+    "Public IPS activation and live rule promotion remain gated."
+  ],
+  "measured_live_packets": 762200,
+  "measurement_notes": [
+    "Raw report achieved_pps derives from tcpreplay Actual duration, which the tool prints with limited precision; CSV uses its higher-precision Rated pps line. This does not change packet accounting or the requested-rate classification.",
+    "The initial harness treated a short stale-counter plateau as final. The corrected complete run uses final shutdown totals and all five live oracle confirmations."
+  ],
+  "next_milestone": "Validate a bounded sustained operating profile, resource headroom and scheduled delivery throughput before a 24\u201372-hour soak",
+  "offline_corpus_cases": 7,
+  "offline_load_reference_profiles": 5,
+  "package": {
+    "payload_files": 178,
+    "sha256": "dd1fedcbbb4958be3ae76f5fc6b6478e51d6484f6de588646ab2d2975a897816",
+    "version": "2.0.0~dev27-2",
+    "versions": {
+      "logrotate": "3.22.0-1",
+      "meercata": "2.0.0~dev27-2",
+      "nftables": "1.1.3-1",
+      "suricata": "1:8.0.8-1~bpo13+2",
+      "suricata-update": "1.3.8-1~bpo13+1",
+      "systemd": "257.13-1~deb13u1"
+    }
+  },
+  "platform": {
+    "architecture": "x86_64",
+    "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+    "kernel": "6.12.117+deb13-cloud-amd64",
+    "os_id": "debian",
+    "pid1": "systemd",
+    "python": "3.13.5",
+    "version_id": "13",
+    "virtualization": "kvm"
+  },
+  "profiles": [
+    {
+      "capture_oracle_status": "clean",
+      "cpu_mean_percent_one_core": 1.759,
+      "cpu_peak_percent_one_core": 14.952,
+      "decoded_packets": 1000,
+      "kernel_drops": 0,
+      "live_oracles_before_shutdown": true,
+      "manual_drain_seconds": 0.585,
+      "primary_oracle_mismatches": 0,
+      "profile": "100pps",
+      "requested_pps": 100,
+      "rss_peak_mib": 446.926,
+      "rss_peak_percent_guest_ram": 11.3957,
+      "rss_warning_crossed": false,
+      "selected_alerts": 4,
+      "sent_packets": 1000,
+      "tcpreplay_reported_pps": 100.09
+    },
+    {
+      "capture_oracle_status": "clean",
+      "cpu_mean_percent_one_core": 4.299,
+      "cpu_peak_percent_one_core": 9.976,
+      "decoded_packets": 10000,
+      "kernel_drops": 0,
+      "live_oracles_before_shutdown": true,
+      "manual_drain_seconds": 1.55,
+      "primary_oracle_mismatches": 0,
+      "profile": "1000pps",
+      "requested_pps": 1000,
+      "rss_peak_mib": 456.691,
+      "rss_peak_percent_guest_ram": 11.6447,
+      "rss_warning_crossed": false,
+      "selected_alerts": 40,
+      "sent_packets": 10000,
+      "tcpreplay_reported_pps": 1000.09
+    },
+    {
+      "capture_oracle_status": "clean",
+      "cpu_mean_percent_one_core": 14.448,
+      "cpu_peak_percent_one_core": 34.867,
+      "decoded_packets": 50000,
+      "kernel_drops": 0,
+      "live_oracles_before_shutdown": true,
+      "manual_drain_seconds": 8.532,
+      "primary_oracle_mismatches": 0,
+      "profile": "5000pps",
+      "requested_pps": 5000,
+      "rss_peak_mib": 502.426,
+      "rss_peak_percent_guest_ram": 12.8108,
+      "rss_warning_crossed": false,
+      "selected_alerts": 200,
+      "sent_packets": 50000,
+      "tcpreplay_reported_pps": 5000.09
+    },
+    {
+      "capture_oracle_status": "clean",
+      "cpu_mean_percent_one_core": 31.502,
+      "cpu_peak_percent_one_core": 59.86,
+      "decoded_packets": 200000,
+      "kernel_drops": 0,
+      "live_oracles_before_shutdown": true,
+      "manual_drain_seconds": 32.893,
+      "primary_oracle_mismatches": 0,
+      "profile": "20000pps",
+      "requested_pps": 20000,
+      "rss_peak_mib": 676.336,
+      "rss_peak_percent_guest_ram": 17.2452,
+      "rss_warning_crossed": false,
+      "selected_alerts": 800,
+      "sent_packets": 200000,
+      "tcpreplay_reported_pps": 20000.08
+    },
+    {
+      "capture_oracle_status": "clean",
+      "cpu_mean_percent_one_core": 79.958,
+      "cpu_peak_percent_one_core": 158.976,
+      "decoded_packets": 500000,
+      "kernel_drops": 0,
+      "live_oracles_before_shutdown": true,
+      "manual_drain_seconds": 105.998,
+      "primary_oracle_mismatches": 0,
+      "profile": "50000pps",
+      "requested_pps": 50000,
+      "rss_peak_mib": 1023.68,
+      "rss_peak_percent_guest_ram": 26.1017,
+      "rss_warning_crossed": true,
+      "selected_alerts": 2000,
+      "sent_packets": 500000,
+      "tcpreplay_reported_pps": 50000.08
+    }
+  ],
+  "project_version": "2.0.0.dev27",
+  "readiness_estimate": {
+    "ids_engineering_complete_percent": [
+      85,
+      90
+    ],
+    "method": "Retain the prior rough unweighted estimate: VM profiling is complete, while resource/scheduled-delivery operating limits, hardware and soak gates remain open.",
+    "remaining_percent": [
+      10,
+      15
+    ]
+  },
+  "regression": {
+    "frozen_v1_manifest_files_unchanged": 20,
+    "v2_failed": 0,
+    "v2_passed": 725,
+    "v2_skipped": 0
+  },
+  "remaining_gates": [
+    "Resource-warning/headroom validation under sustained full-ruleset traffic",
+    "Sustained scheduled alert-delivery throughput and retention frequency; manual burst drains used batch_size=100",
+    "Deployment hardware/NIC capacity with representative traffic",
+    "Real external collector authorization and downstream notification routing",
+    "24\u201372-hour soak, sustained storage pressure, whole-root recovery and release signing/rollback/rollout; public IPS and live rule promotion remain gated"
+  ],
+  "resource_finding": {
+    "cpu_note": "CPU percentages use one core; 0.2-second interval peaks are not directly equivalent to a slower health-monitor sampling window.",
+    "default_rss_warning_percent": 25.0,
+    "finding": "Measured peak RSS exceeds the default resource-warning budget. This is a threshold comparison, not an observed full HealthReport during load.",
+    "highest_tested_rate_below_rss_warning_requested_pps": 20000,
+    "profile": "50000pps",
+    "rss_peak_mib": 1023.68,
+    "rss_peak_percent_guest_ram": 26.1017
+  },
+  "resource_thresholds": {
+    "cpu_critical_percent": 95.0,
+    "cpu_warning_percent": 80.0,
+    "memory_total_bytes": 4112392192,
+    "rss_critical_percent": 40.0,
+    "rss_warning_percent": 25.0
+  },
+  "rules": {
+    "active_rules_with_canary": 53701,
+    "active_sha256": "96499ca2ce6800be72f8e59d3efcc9472381c6347d946050e2dce5914383f3ed",
+    "base_rules": {
+      "action_counts": {
+        "alert": 53699,
+        "drop": 1
+      },
+      "active_rules": 53700,
+      "disabled_rules": 15981,
+      "sha256": "4516701d928eb2b66a36b07854bff808a0ed8314d53250d054fbc670cb1212d3",
+      "size_bytes": 46328967
+    },
+    "cache_files": {
+      "data/update/cache/78e15230250473a88dad7eeb1f47b775-emerging.rules.tar.gz": "a6e44791df175efe3b25376b5c7eb02cf9bc4ef772e746d3fb59278a8dfbf456"
+    },
+    "canary_sha256": "66219b002cda99a86e55bf6b49d91afe3949378ad5ef2fbe74fa77df098acd4e"
+  },
+  "runtime_context": {
+    "configuration_sha256": "9a83ebcd3592f05db1073e0e579267aa15a6b561ad97edb3a4796320306586b6",
+    "cpu_model": "Intel(R) Core(TM) i7-6600U CPU @ 2.60GHz",
+    "guest_cpu_count": 4,
+    "packet_injector_version": "tcpreplay version: 4.5.1 (build git:v4.5.1) (debug)"
+  },
+  "schema_version": 1,
+  "scope": "Bounded full-ruleset IDS VM capture, live detection oracles, resource profiling and durable alert-pressure recovery",
+  "zero_measured_kernel_drops": true
+}

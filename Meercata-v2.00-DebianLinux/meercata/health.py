@@ -60,11 +60,7 @@ class HealthService:
             if paths == MeercataPaths.production()
             else SuricataSocketClient
         )
-        service_unit = (
-            "meercata-suricata-ips.service"
-            if config.mode == "ips"
-            else "suricata.service"
-        )
+        service_unit = config.systemd_unit
         commands = (
             PrivilegedHealthCommandExecutor(paths, service_unit)
             if paths == MeercataPaths.production()
@@ -98,11 +94,7 @@ class HealthCollector:
     ) -> None:
         self.config = config
         self.paths = paths
-        self.service_unit = (
-            "meercata-suricata-ips.service"
-            if config.mode == "ips"
-            else "suricata.service"
-        )
+        self.service_unit = config.systemd_unit
         self.commands = commands or _live_commands(self.service_unit)
         self.socket_factory = socket_factory
         self.proc_root = proc_root
@@ -736,7 +728,7 @@ class HealthCollector:
 
 
 def _live_commands(service_unit: str = "suricata.service") -> CommandRunner:
-    if service_unit not in {"suricata.service", "meercata-suricata-ips.service"}:
+    if service_unit not in {"suricata.service", "meercata-suricata-ids.service", "meercata-suricata-ips.service"}:
         raise ValueError("Suricata systemd unit is not allowlisted")
     return CommandRunner(
         {

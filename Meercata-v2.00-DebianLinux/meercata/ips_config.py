@@ -9,7 +9,7 @@ from meercata.errors import IpsConfigurationError
 from meercata.health_config import INTERFACE_PATTERN, _read_config
 from meercata.paths import MeercataPaths
 
-_TOP_LEVEL_KEYS = {"schema_version", "health", "rules", "ips", "monitor_delivery"}
+_TOP_LEVEL_KEYS = {"schema_version", "health", "rules", "ips", "monitor_delivery", "alert_forwarding"}
 _IPS_KEYS = {"fail_policy", "traffic_scope"}
 
 

@@ -1,0 +1,16 @@
+{
+  "boot_id": "2fafc538-5244-4930-9359-519ecc2bfbfb",
+  "responses": {
+    "handshake": null,
+    "ruleset-failed-rules": [],
+    "ruleset-stats": [
+      {
+        "id": 0,
+        "rules_failed": 0,
+        "rules_loaded": 53701,
+        "rules_skipped": 0
+      }
+    ]
+  },
+  "sensor_pid": 2944
+}

@@ -1,0 +1,224 @@
+{
+  "boot_ids": [
+    "f0db725a-9832-46bc-ab19-89f17c985b45",
+    "5100f4bf-90a5-407b-a1e3-ddcb31338597"
+  ],
+  "checks": [
+    {
+      "check_id": "platform.package",
+      "details": {
+        "package": {
+          "sha256": "9c1d30cae685b22fa0d184c61c294a4ae9b3594295140b04ac6e1c6e89829ae9",
+          "verified_payload_files": 170,
+          "version": "2.0.0~dev26-1"
+        },
+        "platform": {
+          "architecture": "x86_64",
+          "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+          "kernel": "6.12.117+deb13-cloud-amd64",
+          "os_id": "debian",
+          "pid1": "systemd",
+          "python": "3.13.5",
+          "version_id": "13",
+          "virtualization": "kvm"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.configuration",
+      "details": {
+        "boot_enablement": "disabled",
+        "operator_uid": 1001,
+        "runtime_directory_mode": "1770",
+        "shared_lock_mode": "0660",
+        "unit": "meercata-suricata-ids.service"
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.authorization",
+      "details": {
+        "arbitrary_systemctl_denied": true,
+        "extra_operands_denied": true,
+        "lock_replacement_denied": true,
+        "monitor_identity_denied": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.operator-start",
+      "details": {
+        "actor_uid": 1001,
+        "boot_enablement_unchanged": true,
+        "duplicate_start_same_pid": true,
+        "health": {
+          "checks": 15,
+          "status": "healthy"
+        },
+        "real_p1_p4_alerts": true,
+        "state": "COMMITTED"
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.menu",
+      "details": {
+        "confirmed_stop_start_succeeded": true,
+        "default_no_preserved_sensor": true,
+        "real_pty": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.engine-crash",
+      "details": {
+        "automatic_restart": true,
+        "health": {
+          "checks": 15,
+          "status": "healthy"
+        },
+        "new_pid": 4821,
+        "old_pid": 4673
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.operator-stop",
+      "details": {
+        "duplicate_stop_no_mutation": true,
+        "state": "COMMITTED"
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.legacy-conflict",
+      "details": {
+        "existing_sensor_pid_preserved": true,
+        "managed_start_refused": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.invalid-rules",
+      "details": {
+        "exit_code": 3,
+        "sensor_stayed_stopped": true,
+        "state": "ROLLED_BACK"
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.inline-refusal",
+      "details": {
+        "existing_meercata_table_refused_and_preserved": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.unsafe-log-refusal",
+      "details": {
+        "writable_log_directory_refused_before_sensor_start": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.health-rollback",
+      "details": {
+        "log_permissions_preserved": true,
+        "prior_stopped_state_restored": true,
+        "unreadable_eve_failed_health": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.stop-invalid-config",
+      "details": {
+        "broken_yaml_did_not_block_stop": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.lock-contention",
+      "details": {
+        "mutation_refused": true,
+        "no_partial_transaction_created": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.controller-crash",
+      "details": {
+        "helper_killed_at_state": "APPLIED",
+        "new_mutation_blocked": true,
+        "operator_recovery": "ROLLED_BACK",
+        "private_state_direct_read_denied": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.public-state-refusal",
+      "details": {
+        "forged_public_snapshot_ignored": true,
+        "trusted_private_state_unchanged": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.integrity",
+      "details": {
+        "foreign_firewall_table_unchanged": true,
+        "protected_files_unchanged": 4
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "ids.reboot",
+      "details": {
+        "automatic_ready_pid": 690,
+        "boot_id_changed": true,
+        "health": {
+          "checks": 15,
+          "status": "healthy"
+        },
+        "operator_status_and_idempotent_start": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "cleanup",
+      "details": {
+        "fixture_firewall_removed": true,
+        "ips_inactive": true,
+        "managed_ids_disabled_and_inactive": true,
+        "protected_files_unchanged": true
+      },
+      "status": "passed"
+    }
+  ],
+  "limitations": [
+    "Synthetic ICMP/four local rules only; target hardware capacity, full ruleset and soak remain open.",
+    "Independent fault cases reset service start accounting as fixture administration; the public IDS API never resets start limits.",
+    "The fixture administrator enables the unit only for the reboot test; ordinary start/stop preserve boot enablement.",
+    "External collector notifications, public IPS activation, live rule promotion and release rollout were not qualified."
+  ],
+  "package": {
+    "sha256": "9c1d30cae685b22fa0d184c61c294a4ae9b3594295140b04ac6e1c6e89829ae9",
+    "verified_payload_files": 170,
+    "version": "2.0.0~dev26-1"
+  },
+  "platform": {
+    "architecture": "x86_64",
+    "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+    "kernel": "6.12.117+deb13-cloud-amd64",
+    "os_id": "debian",
+    "pid1": "systemd",
+    "python": "3.13.5",
+    "version_id": "13",
+    "virtualization": "kvm"
+  },
+  "project_version": "2.0.0.dev26",
+  "qualifier_sha256": "f111e85238d9c20305100b6c0f3e86071551c8121e0c15eefb20745734b73c55",
+  "schema_version": 1,
+  "status": "ids-lifecycle-vm-qualified"
+}

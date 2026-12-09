@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "meercata"
-version = "2.0.0.dev25"
+version = "2.0.0.dev28"
 description = "CLI-only transactional control plane for Suricata"
 requires-python = ">=3.11"
 license = { text = "Proprietary" }
 authors = [{ name = "Meercata maintainers" }]
-dependencies = []
+dependencies = ["PyYAML>=6"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "jsonschema>=4"]

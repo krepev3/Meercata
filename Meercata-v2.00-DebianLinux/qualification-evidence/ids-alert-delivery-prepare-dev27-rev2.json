@@ -1,0 +1,216 @@
+{
+  "boot_ids": [
+    "b9441834-ea12-4044-b773-852561422bf8"
+  ],
+  "checks": [
+    {
+      "check_id": "platform.package",
+      "details": {
+        "package": {
+          "payload_files": 178,
+          "sha256": "dd1fedcbbb4958be3ae76f5fc6b6478e51d6484f6de588646ab2d2975a897816",
+          "version": "2.0.0~dev27-2",
+          "versions": {
+            "logrotate": "3.22.0-1",
+            "meercata": "2.0.0~dev27-2",
+            "nftables": "1.1.3-1",
+            "suricata": "1:8.0.8-1~bpo13+2",
+            "suricata-update": "1.3.8-1~bpo13+1",
+            "systemd": "257.13-1~deb13u1"
+          }
+        },
+        "platform": {
+          "architecture": "x86_64",
+          "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+          "kernel": "6.12.117+deb13-cloud-amd64",
+          "os_id": "debian",
+          "pid1": "systemd",
+          "python": "3.13.5",
+          "version_id": "13",
+          "virtualization": "kvm"
+        }
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.permissions",
+      "details": {
+        "credential_mode": "0640",
+        "credentials_not_writable": true,
+        "operator_secret_read_denied": true,
+        "private_directory_mode": "0700",
+        "privileged_mutation_denied": true,
+        "service_user": "meercata"
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.stock-service",
+      "details": {
+        "initialized_at_eof": true,
+        "sandboxed_unit": true,
+        "service_user_uid": 986
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.real-detections",
+      "details": {
+        "metadata_only": true,
+        "p1_p2_delivered": 2,
+        "p3_p4_filtered": true,
+        "real_p1_p4_sensor_alerts": true,
+        "verified_https": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.restart",
+      "details": {
+        "cursor_preserved": true,
+        "no_replay": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.acknowledgement-loss",
+      "details": {
+        "collector_deduplicated": true,
+        "stable_id_retry": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.worker-kill",
+      "details": {
+        "pending_preserved": true,
+        "real_sigkill": true,
+        "restarted_without_duplicate_acceptance": true,
+        "worker_uid": 986
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.outage",
+      "details": {
+        "backoff_honored": true,
+        "durable_retry": true,
+        "worker_recovered": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.credentials",
+      "details": {
+        "dead_letter_preserved": true,
+        "explicit_retry_same_identity": true,
+        "retired_token_rejected": true,
+        "rotated_token_reread": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.ca-rotation",
+      "details": {
+        "rotated_ca_reread": true,
+        "untrusted_ca_blocked_before_http": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.eve-rotation",
+      "details": {
+        "old_and_new_inode_drained": true,
+        "same_sensor_pid": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.receipt-retention",
+      "details": {
+        "checkpoint_unchanged_by_rotation": true,
+        "compressed_generations": 11,
+        "forced_rotations": 14,
+        "private_ownership": true,
+        "retained_generations": 12,
+        "writer_resumed": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.disk-full",
+      "details": {
+        "guest_log_tmpfs_bytes": 65536,
+        "pending_preserved": true,
+        "resumed_after_unmount": true,
+        "sequence_preserved": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.stock-timer",
+      "details": {
+        "distinct_invocations": 2,
+        "invocation_id": "dc4310ef2a1d436ebbccab0e7ae55c9e",
+        "manual_start_after_boundary": false,
+        "service_user_uid": 986,
+        "stock_schedule": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.timer-reactivation",
+      "details": {
+        "automatic_delivery": true,
+        "collected_oneshot_timestamp_zero": true,
+        "finite_next_deadline": true,
+        "manual_worker_start_after_boundary": false,
+        "same_boot_stop_reenable": true
+      },
+      "status": "passed"
+    },
+    {
+      "check_id": "alert-delivery.integrity",
+      "details": {
+        "health_monitor_state_unchanged": true,
+        "protected_files_unchanged": true
+      },
+      "status": "passed"
+    }
+  ],
+  "limitations": [
+    "Synthetic ICMP/four local rules and a guest-loopback collector; no real notification destination contacted.",
+    "Forced rotation establishes generation count and writer recovery, not elapsed retention or sustained capacity.",
+    "ENOSPC is scoped to the guest alert-log tmpfs; full-root failure, abrupt power loss and long soak remain open.",
+    "The fixture enables sensor/collector/traffic units for reboot and resets oneshot accounting between independent fault probes.",
+    "Real collector authorization/routing, target-hardware/full-ruleset load, release operations and public IPS remain gated."
+  ],
+  "package": {
+    "payload_files": 178,
+    "sha256": "dd1fedcbbb4958be3ae76f5fc6b6478e51d6484f6de588646ab2d2975a897816",
+    "version": "2.0.0~dev27-2",
+    "versions": {
+      "logrotate": "3.22.0-1",
+      "meercata": "2.0.0~dev27-2",
+      "nftables": "1.1.3-1",
+      "suricata": "1:8.0.8-1~bpo13+2",
+      "suricata-update": "1.3.8-1~bpo13+1",
+      "systemd": "257.13-1~deb13u1"
+    }
+  },
+  "pending_before_reboot": 1,
+  "platform": {
+    "architecture": "x86_64",
+    "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+    "kernel": "6.12.117+deb13-cloud-amd64",
+    "os_id": "debian",
+    "pid1": "systemd",
+    "python": "3.13.5",
+    "version_id": "13",
+    "virtualization": "kvm"
+  },
+  "project_version": "2.0.0.dev27",
+  "qualifier_sha256": "df3b2ddd0b629522c52e523328381ef5210a4609d2243f85e29f93264bdf0246",
+  "schema_version": 1,
+  "status": "reboot-required"
+}

@@ -1,0 +1,25 @@
+{
+  "interface": "wlan0",
+  "reason": "OS route lookups select wlan0.",
+  "routes": [
+    {
+      "family": "ipv4",
+      "interface": "wlan0",
+      "status": "route"
+    },
+    {
+      "family": "ipv6",
+      "interface": "wlan0",
+      "status": "route"
+    }
+  ],
+  "schema_version": 1,
+  "status": "detected",
+  "target": {
+    "ifindex": 3,
+    "kind": "wifi",
+    "name": "wlan0",
+    "state": "up"
+  },
+  "uid": 1000
+}

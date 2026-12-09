@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 from typing import Callable, Mapping, Protocol, Sequence, TextIO
 
 from meercata import __version__
-from meercata.errors import HealthConfigurationError, MeercataError
+from meercata.alert_delivery import AlertForwarder
+from meercata.errors import AlertReadError, HealthConfigurationError, IdsOperationError, MeercataError
+from meercata.eve_viewer import MAX_RECENT_ALERTS, follow_eve, format_event, recent_alerts
 from meercata.health import HealthService
+from meercata.health_config import load_health_config
 from meercata.health_models import HealthReport, render_health_report
+from meercata.ids import IdsService
 from meercata.monitor import MonitorService
 from meercata.monitor_delivery import DeliveryOutbox
 from meercata.paths import MeercataPaths
@@ -60,6 +65,23 @@ def build_parser() -> argparse.ArgumentParser:
     paths_parser = commands.add_parser("paths", help="show fixed production paths")
     paths_parser.add_argument("--json", action="store_true", dest="as_json")
 
+    ids_parser = commands.add_parser("ids", help="control the managed passive IDS service")
+    ids_commands = ids_parser.add_subparsers(dest="ids_command")
+    for name in ("status", "start", "stop", "transactions", "show", "recover"):
+        action = ids_commands.add_parser(name)
+        if name in {"show", "recover"}:
+            action.add_argument("transaction_id")
+        action.add_argument("--json", action="store_true", dest="as_json")
+    ids_commands.add_parser("interfaces", help="list available capture interfaces").add_argument(
+        "--json", action="store_true", dest="as_json")
+    interface = ids_commands.add_parser("configure-interface", help="preview or apply a capture-interface change")
+    interface.add_argument("interface", nargs="?")
+    interface.add_argument("--auto", action="store_true", dest="auto_detect",
+                           help="detect the interface selected by OS routing and configure capture for it")
+    interface.add_argument("--apply", action="store_true", help="apply the reviewed preview; restart an active sensor")
+    interface.add_argument("--plan", help="SHA-256 digest returned by the preview")
+    interface.add_argument("--json", action="store_true", dest="as_json")
+
     health_parser = commands.add_parser("health", help="collect read-only production health")
     health_parser.add_argument("--json", action="store_true", dest="as_json")
     health_parser.add_argument("--watch", action="store_true")
@@ -68,6 +90,39 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         help="watch interval in seconds (0.5 to 300; defaults to configuration)",
     )
+
+    alerts_parser = commands.add_parser(
+        "alerts", help="inspect recent IDS alerts or follow new alerts and capture statistics"
+    )
+    alert_mode = alerts_parser.add_mutually_exclusive_group()
+    alert_mode.add_argument(
+        "--limit", type=_alert_limit, metavar="1..100",
+        help="number of recent matching alerts (default: 20; current log only)",
+    )
+    alert_mode.add_argument(
+        "--watch", action="store_true", help="follow new events from EOF; Ctrl+C stops"
+    )
+    alerts_parser.add_argument(
+        "--max-priority", type=int, choices=(1, 2, 3, 4),
+        help="include alert priorities P1 through this priority; statistics are unaffected",
+    )
+    alerts_parser.add_argument(
+        "--json", action="store_true", dest="as_json",
+        help="history envelope, or one EVE event per line with --watch",
+    )
+
+    forwarding = commands.add_parser("alert-delivery", help="forward IDS detections through the durable HTTPS outbox")
+    forwarding_commands = forwarding.add_subparsers(dest="forwarding_command", required=True)
+    for name in ("collect", "run", "deliver", "status", "health", "dead-letters", "resync", "retry"):
+        action = forwarding_commands.add_parser(name)
+        action.add_argument("--json", action="store_true", dest="as_json")
+        if name == "dead-letters":
+            action.add_argument("--limit", type=_alert_limit, default=20)
+        if name == "resync":
+            action.add_argument("--acknowledge-gap", action="store_true", required=True,
+                                help="acknowledge skipped source data and resume at current EOF")
+        if name == "retry":
+            action.add_argument("event_id")
 
     monitor_parser = commands.add_parser(
         "monitor", help="record and inspect durable health transitions"
@@ -162,6 +217,7 @@ def main(
     monitor_factory: Callable[[MeercataPaths], MonitorProvider] | None = None,
     delivery_factory: Callable[[MeercataPaths], DeliveryProvider] | None = None,
     rules_factory: Callable[[MeercataPaths], RuleProvider] | None = None,
+    ids_factory: Callable[[MeercataPaths], IdsService] | None = None,
     sleeper: Callable[[float], None] = time.sleep,
     watch_iterations: int | None = None,
 ) -> int:
@@ -187,12 +243,57 @@ def main(
                     stdin=stdin, health_factory=health_factory,
                     monitor_factory=monitor_factory, delivery_factory=delivery_factory,
                     rules_factory=rules_factory, sleeper=sleeper,
+                    ids_factory=ids_factory,
                     watch_iterations=watch_iterations,
                 )
 
             return TerminalMenu(selected_paths, invoke, stdin, stdout, stderr).run()
         if arguments.command == "paths":
             return _show_paths(selected_paths, arguments.as_json, stdout)
+        if arguments.command == "ids":
+            if arguments.ids_command is None:
+                ids_parser = build_parser()
+                ids_parser.print_help(stdout)
+                return 2
+            ids = (ids_factory or IdsService.from_paths)(selected_paths)
+            if arguments.ids_command == "configure-interface":
+                if bool(arguments.interface) == arguments.auto_detect:
+                    raise IdsOperationError("supply an interface name or --auto, using exactly one")
+                if bool(arguments.apply) != bool(arguments.plan):
+                    raise IdsOperationError("--apply and --plan must be supplied together")
+                value = ids.configure_interface(arguments.interface, arguments.plan)
+            else:
+                method = getattr(ids, arguments.ids_command)
+                value = method(arguments.transaction_id) if arguments.ids_command in {"show", "recover"} else method()
+            if arguments.as_json:
+                print(json.dumps(value, sort_keys=True), file=stdout)
+            elif "interfaces" in value:
+                print(f"Configured capture interface: {value.get('configured_interface') or 'not configured'}", file=stdout)
+                connection = value.get("detected_connection")
+                if connection:
+                    print(f"OS connection: {connection['interface']}" if connection["status"] == "detected"
+                          else f"OS connection: {connection['reason']}", file=stdout)
+                for interface in value["interfaces"]:
+                    print(f"{'*' if interface['current'] else ' '} {interface['name']}  "
+                          f"{interface['state']}  {interface['kind']}"
+                          + ("  [OS connection]" if interface.get("os_selected") else ""), file=stdout)
+                if not value["interfaces"]:
+                    print("No Ethernet-compatible capture interfaces found.", file=stdout)
+            elif value.get("status") == "preview":
+                print(f"Capture interface: {value['previous_interface']} -> {value['interface']}\n"
+                      f"Service: {value['unit']} | restart required: {value['restart_required']}\n"
+                      f"Plan SHA-256: {value['plan_sha256']}", file=stdout)
+                for warning in value.get("warnings", []):
+                    print(warning, file=stdout)
+            elif "transactions" in value:
+                for transaction in value["transactions"]:
+                    print(f"{transaction['transaction_id']} {transaction['state']} {transaction['operation']}", file=stdout)
+                if not value["transactions"]:
+                    print("No IDS transactions found.", file=stdout)
+            else:
+                print(f"Meercata IDS: {value.get('status', value.get('state', 'unknown'))} "
+                      f"transaction={value.get('transaction_id', '-')}", file=stdout)
+            return int(value.get("exit_code", 0))
         if arguments.command == "health":
             return _run_health(
                 selected_paths,
@@ -204,6 +305,33 @@ def main(
                 sleeper=sleeper,
                 watch_iterations=watch_iterations,
             )
+        if arguments.command == "alerts":
+            return _run_alerts(
+                selected_paths, as_json=arguments.as_json, watch=arguments.watch,
+                limit=arguments.limit if arguments.limit is not None else 20,
+                max_priority=arguments.max_priority, stdout=stdout, stderr=stderr,
+            )
+        if arguments.command == "alert-delivery":
+            forwarder = AlertForwarder(selected_paths)
+            action = arguments.forwarding_command
+            try:
+                if action in {"collect", "run", "status", "resync"}:
+                    value = getattr(forwarder, action)()
+                elif action == "dead-letters":
+                    value = forwarder.outbox.dead_letters(arguments.limit)
+                elif action == "retry":
+                    value = forwarder.outbox.retry_dead_letter(arguments.event_id)
+                else:
+                    value = getattr(forwarder.outbox, action)()
+            except (OSError, ValueError) as exc:
+                raise AlertReadError(f"alert delivery source unavailable: {type(exc).__name__}") from exc
+            print(json.dumps(value, sort_keys=True, allow_nan=False) if arguments.as_json
+                  else json.dumps(value, indent=2, sort_keys=True, allow_nan=False), file=stdout)
+            if isinstance(value, dict):
+                if value.get("dead_lettered") or value.get("dead_letters"):
+                    return 2
+                return int(value.get("exit_code", 3 if value.get("status") == "uninitialized" else 0))
+            return 0
         if arguments.command == "monitor":
             if arguments.monitor_command is None:
                 parser.print_help(stdout)
@@ -310,6 +438,62 @@ def main(
     except MeercataError as exc:
         print(f"meercata: {exc}", file=stderr)
         return 3
+
+
+def _alert_limit(value: str) -> int:
+    try:
+        limit = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("alert limit must be an integer from 1 to 100") from None
+    if not 1 <= limit <= MAX_RECENT_ALERTS:
+        raise argparse.ArgumentTypeError("alert limit must be from 1 to 100")
+    return limit
+
+
+def _run_alerts(
+    paths: MeercataPaths, *, as_json: bool, watch: bool, limit: int,
+    max_priority: int | None, stdout: TextIO, stderr: TextIO,
+) -> int:
+    config = load_health_config(paths)
+    color = (
+        not as_json and getattr(stdout, "isatty", lambda: False)()
+        and os.environ.get("TERM", "dumb") != "dumb" and "NO_COLOR" not in os.environ
+    )
+    try:
+        if watch:
+            if not as_json:
+                print(f"Watching new IDS alerts on {config.interface} and capture statistics. "
+                      "Ctrl+C stops.", file=stderr, flush=True)
+            for event in follow_eve(config.eve_path):
+                line = format_event(event, config.interface, color=color, max_priority=max_priority)
+                if line is not None:
+                    print(json.dumps(event, sort_keys=True, allow_nan=False) if as_json else line,
+                          file=stdout, flush=True)
+            return 0
+        history = recent_alerts(config.eve_path, config.interface, limit=limit, max_priority=max_priority)
+        if as_json:
+            print(json.dumps(history, sort_keys=True, allow_nan=False), file=stdout)
+            return 0
+        print(f"Recent IDS alerts on {config.interface}: {history['count']} matching event(s)",
+              file=stdout)
+        for event in history["events"]:
+            print(format_event(event, config.interface, color=color), file=stdout)
+        if not history["events"]:
+            print("No matching alerts in the scanned log window.", file=stdout)
+        if history["scan_limited"]:
+            print(f"Search limited to the final {history['scan_limit_bytes']} bytes of the current EVE log.",
+                  file=stderr)
+        return 0
+    except KeyboardInterrupt:
+        return 130
+    except BrokenPipeError:
+        return 0
+    except FileNotFoundError:
+        raise AlertReadError("configured EVE log is missing; check that the sensor is writing EVE") from None
+    except PermissionError:
+        raise AlertReadError("access denied reading EVE; sensor-log read permission is required") from None
+    except (OSError, ValueError) as exc:
+        raise AlertReadError(f"cannot read configured EVE log safely ({type(exc).__name__})") from exc
 
 
 def _show_paths(paths: MeercataPaths, as_json: bool, stdout: TextIO) -> int:

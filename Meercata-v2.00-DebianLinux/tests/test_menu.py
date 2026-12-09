@@ -41,6 +41,68 @@ def exercise(tmp_path, script, *, invoke=None):
     return code, output.getvalue(), errors.getvalue(), calls
 
 
+@pytest.mark.parametrize("answer,applies", [("", False), ("n", False), ("y", True)])
+def test_interface_selector_previews_and_requires_default_no_confirmation(tmp_path, answer, applies):
+    def invoke(argv, stdout, stderr):
+        if argv[1] == "interfaces":
+            result = {"configured_interface": "eth0", "interfaces": [
+                {"name": "eth0", "kind": "ethernet", "state": "down", "current": True},
+                {"name": "wlan0", "kind": "wifi", "state": "up", "current": False}]}
+        elif "--apply" not in argv:
+            result = {"previous_interface": "eth0", "previous_suricata_interface": "eth0",
+                      "interface": "wlan0", "restart_required": True,
+                      "unit": "suricata.service", "plan_sha256": "a" * 64}
+        else:
+            result = {"state": "COMMITTED"}
+        print(json.dumps(result), file=stdout)
+        return 0
+
+    code, output, _, calls = exercise(tmp_path,
+        f"1\n1\n6\n2\n{answer}\n\n0\n0\n0\n", invoke=invoke)
+    assert code == 0
+    assert calls[:2] == [("ids", "interfaces", "--json"),
+                         ("ids", "configure-interface", "wlan0", "--json")]
+    assert len(calls) == (3 if applies else 2)
+    if applies:
+        assert calls[2] == ("ids", "configure-interface", "wlan0", "--apply", "--plan", "a" * 64, "--json")
+    else:
+        assert "Cancelled." in output
+    assert "stop briefly and restart" in output
+
+
+@pytest.mark.parametrize("changed", [True, False])
+@pytest.mark.parametrize("automatic", [True, False])
+def test_selector_detects_connection_and_skips_matching_settings_for_both_choices(tmp_path, changed, automatic):
+    def invoke(argv, stdout, stderr):
+        if argv[1] == "interfaces":
+            result = {"configured_interface": "eth1" if changed else "wlan0",
+                      "detected_connection": {"status": "detected", "interface": "wlan0", "target": {"kind": "wifi"}},
+                      "interfaces": [{"name": "wlan0", "kind": "wifi", "state": "up", "current": not changed}]}
+        elif "--apply" not in argv:
+            result = {"previous_interface": "eth1" if changed else "wlan0",
+                      "previous_suricata_interface": "eth1" if changed else "wlan0",
+                      "interface": "wlan0", "changed": changed, "restart_required": changed,
+                      "unit": "suricata.service", "plan_sha256": "b" * 64}
+        else:
+            result = {"state": "COMMITTED", "transaction_id": ID}
+        print(json.dumps(result), file=stdout)
+        return 0
+
+    script = "1\n1\n6\n" + ("\n" if automatic else "1\n") + ("y\n" if changed else "") + "\n0\n0\n0\n"
+    code, output, _, calls = exercise(tmp_path, script, invoke=invoke)
+    assert code == 0
+    choice = "--auto" if automatic else "wlan0"
+    assert calls[:2] == [("ids", "interfaces", "--json"), ("ids", "configure-interface", choice, "--json")]
+    assert "Detected OS connection: wlan0" in output
+    if changed:
+        assert calls[2] == ("ids", "configure-interface", choice, "--apply", "--plan", "b" * 64, "--json")
+        assert "COMMITTED" in output
+    else:
+        assert len(calls) == 2
+        assert "No changes are needed" in output
+        assert "Apply this interface" not in output
+
+
 @pytest.mark.parametrize("argv", [[], ["menu"]])
 def test_interactive_entry_opens_without_installation_or_state(tmp_path, argv):
     output = Terminal()
@@ -80,21 +142,27 @@ def test_noninteractive_no_arguments_retains_help(tmp_path):
 
 
 def test_gate_entries_never_dispatch_a_command(tmp_path):
-    script = "1\n1\n\n2\n\n0\n3\n6\n\n7\n\n0\n4\n2\n\n0\n5\n4\n\n0\n0\n"
+    script = "1\n2\n\n0\n3\n6\n\n7\n\n0\n4\n2\n\n0\n5\n4\n\n0\n0\n"
     code, output, _, calls = exercise(tmp_path, script)
     assert code == 0
     assert calls == []
-    assert output.count("[UNAVAILABLE]") == 6
+    assert output.count("[UNAVAILABLE]") == 5
     assert list(tmp_path.iterdir()) == []
 
 
 @pytest.mark.parametrize("script,expected", [
+    ("1\n1\n1\n\n0\n0\n0\n", ("ids", "status", "--json")),
+    ("1\n1\n4\n\n0\n0\n0\n", ("ids", "transactions", "--json")),
     ("2\n2\n\n0\n0\n", ("monitor", "status", "--json")),
     ("2\n3\n\n0\n0\n", ("monitor", "events", "--json", "--limit", "20")),
     ("2\n5\n\n0\n0\n", ("monitor", "freshness", "--json")),
     ("2\n7\n1\n\n0\n0\n0\n", ("monitor", "delivery-status", "--json")),
     ("2\n7\n2\n\n0\n0\n0\n", ("monitor", "delivery-health", "--json")),
     ("2\n7\n3\n\n0\n0\n0\n", ("monitor", "dead-letters", "--json", "--limit", "20")),
+    ("2\n8\n\n0\n0\n", ("alerts", "--limit", "20")),
+    ("2\n9\n1\n\n0\n0\n0\n", ("alert-delivery", "status", "--json")),
+    ("2\n9\n2\n\n0\n0\n0\n", ("alert-delivery", "health", "--json")),
+    ("2\n9\n3\n\n0\n0\n0\n", ("alert-delivery", "dead-letters", "--json")),
     ("3\n1\n\n0\n0\n", ("rules", "status", "--json")),
     (f"3\n3\n{ID}\n\n0\n0\n", ("rules", "diff", ID, "--json")),
     ("8\n1\n\n0\n0\n", ("transactions", "list")),
@@ -110,8 +178,11 @@ def test_menu_routes_existing_read_commands(tmp_path, script, expected):
 
 
 @pytest.mark.parametrize("prefix,suffix,expected", [
+    ("1\n1\n2\n", "\n0\n0\n0\n", ("ids", "start", "--json")),
+    ("1\n1\n3\n", "\n0\n0\n0\n", ("ids", "stop", "--json")),
     ("2\n4\n", "\n0\n0\n", ("monitor", "run", "--json")),
     ("2\n7\n4\n", "\n0\n0\n0\n", ("monitor", "deliver", "--json")),
+    ("2\n9\n4\n", "\n0\n0\n0\n", ("alert-delivery", "run", "--json")),
     ("3\n2\n", "\n0\n0\n", ("rules", "stage", "--json")),
     (f"3\n4\n{ID}\n", "\n0\n0\n", ("rules", "validate", ID, "--json")),
     (f"3\n5\n{ID}\nproduction-baseline-v1\n", "\n0\n0\n",

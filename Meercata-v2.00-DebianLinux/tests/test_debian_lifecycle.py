@@ -151,6 +151,9 @@ def test_removal_stops_ips_target_before_health_and_removes_sudoers(
     result = prerm_remove()
 
     assert [item[0] for item in calls] == [
+        "package.ids-disable",
+        "package.alert-delivery-disable",
+        "package.alert-delivery-stop",
         "package.ips-disable",
         "package.monitor-delivery-health-timer-disable",
         "package.monitor-delivery-health-stop",
@@ -163,7 +166,8 @@ def test_removal_stops_ips_target_before_health_and_removes_sudoers(
         "package.timer-disable",
         "package.health-stop",
     ]
-    assert calls[0][1][-1] == "meercata-ips.target"
+    assert calls[0][1][-1] == "meercata-suricata-ids.service"
+    assert calls[3][1][-1] == "meercata-ips.target"
     assert result["ips_target_stopped"] is True
     assert result["monitor_timer_stopped"] is True
     assert result["monitor_delivery_timer_stopped"] is True

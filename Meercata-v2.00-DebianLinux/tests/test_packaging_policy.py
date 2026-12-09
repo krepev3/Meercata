@@ -344,3 +344,11 @@ def test_private_ips_launchers_are_fixed_python_entrypoints() -> None:
         assert "sys.dont_write_bytecode = True" in launcher
         assert entrypoint in launcher
         assert "subprocess" not in launcher
+
+
+def test_alert_timer_schedules_from_activation_after_collected_oneshot_state():
+    timer = (ROOT / "packaging/systemd/system/meercata-alert-delivery.timer").read_text()
+    assert "OnActiveSec=1min" in timer
+    assert "OnUnitActiveSec=1min" in timer
+    assert "OnBootSec=" not in timer
+    assert "Persistent=" not in timer

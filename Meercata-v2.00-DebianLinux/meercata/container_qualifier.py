@@ -100,13 +100,16 @@ class DisposableContainerQualifier:
                 "meercata-monitor-delivery-health.service",
                 "meercata-monitor-delivery-health.timer",
                 "meercata-suricata-ips.service",
+                "meercata-suricata-ids.service",
+                        "meercata-alert-delivery.service",
+                        "meercata-alert-delivery.timer",
                 "meercata-ips-activate.service",
                 "meercata-ips-guard.service",
                 "meercata-ips.target",
                 "suricata.service",
             ),
         )
-        checks.append(_passed("systemd.units", {"verified_units": 15}))
+        checks.append(_passed("systemd.units", {"verified_units": 18}))
         preservation = _verify_data_preservation_contract()
         checks.append(_passed("data.preservation", preservation))
 
@@ -320,12 +323,17 @@ def _verify_runtime_directories(identity: Mapping[str, Any]) -> dict[str, Any]:
         "/var/lib/meercata/privileged/transactions": (0o700, 0, 0),
         "/var/log/meercata": (0o1770, 0, operator_gid),
         "/var/log/meercata/privileged": (0o700, 0, 0),
-        "/run/meercata": (0o770, 0, operator_gid),
+        "/run/meercata": (0o1770, 0, operator_gid),
         "/var/lib/meercata/monitor": (0o700, service_uid, service_gid),
+        "/var/lib/meercata/alerts": (0o700, service_uid, service_gid),
         "/var/lib/meercata/monitor/outbox": (0o700, service_uid, service_gid),
+        "/var/lib/meercata/alerts/outbox": (0o700, service_uid, service_gid),
         "/var/lib/meercata/monitor/dead-letter": (0o700, service_uid, service_gid),
+        "/var/lib/meercata/alerts/dead-letter": (0o700, service_uid, service_gid),
         "/var/log/meercata/monitor": (0o700, service_uid, service_gid),
+        "/var/log/meercata/alerts": (0o700, service_uid, service_gid),
         "/run/meercata/monitor": (0o700, service_uid, service_gid),
+        "/run/meercata/alerts": (0o700, service_uid, service_gid),
     }
     for path_text, (mode, uid, gid) in expected.items():
         metadata = Path(path_text).lstat()
@@ -340,10 +348,15 @@ def _verify_runtime_directories(identity: Mapping[str, Any]) -> dict[str, Any]:
         (
             "/etc/meercata/credentials",
             "/var/lib/meercata/monitor",
+            "/var/lib/meercata/alerts",
             "/var/lib/meercata/monitor/outbox",
+            "/var/lib/meercata/alerts/outbox",
             "/var/lib/meercata/monitor/dead-letter",
+            "/var/lib/meercata/alerts/dead-letter",
             "/var/log/meercata/monitor",
+            "/var/log/meercata/alerts",
             "/run/meercata/monitor",
+            "/run/meercata/alerts",
         )
     ):
         _run(
@@ -362,6 +375,7 @@ def _verify_runtime_directories(identity: Mapping[str, Any]) -> dict[str, Any]:
         "verified_directories": len(expected),
         "root_owned_private": 3,
         "service_owned_monitor": 5,
+        "service_owned_alerts": 5,
         "root_owned_credentials": 1,
     }
 

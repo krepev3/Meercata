@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meercata.local/schemas/alert-delivery-qualification-v1.schema.json",
+  "title": "Local IDS alert delivery qualification v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_version",
+    "status",
+    "source_sha256",
+    "checks",
+    "collector_unique_events",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "project_version": {
+      "enum": ["2.0.0.dev27", "2.0.0.dev28"]
+    },
+    "status": {
+      "const": "alert-delivery-local-qualified"
+    },
+    "source_sha256": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "minProperties": 3
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_id",
+          "status",
+          "details"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "status": {
+            "const": "passed"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+    "collector_unique_events": {
+      "const": 5
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      }
+    }
+  }
+}

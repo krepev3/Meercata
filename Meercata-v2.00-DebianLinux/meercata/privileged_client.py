@@ -192,7 +192,7 @@ class PrivilegedHealthCommandExecutor:
         *,
         runner_factory: RunnerFactory = CommandRunner,
     ) -> None:
-        if service_unit not in {"suricata.service", "meercata-suricata-ips.service"}:
+        if service_unit not in {"suricata.service", "meercata-suricata-ids.service", "meercata-suricata-ips.service"}:
             raise PrivilegedOperationError("health systemd unit is not allowlisted")
         self.paths = paths
         self.runner_factory = runner_factory

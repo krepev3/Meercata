@@ -4,7 +4,7 @@ import os
 import pytest
 
 from meercata import eve_viewer
-from meercata.eve_viewer import follow_eve, format_event
+from meercata.eve_viewer import follow_eve, format_event, recent_alerts
 
 
 def alert(priority=2, interface="eth1"):
@@ -83,3 +83,137 @@ def test_rotation_rejects_symlink_and_initial_fifo(tmp_path, monkeypatch):
     os.mkfifo(fifo)
     with pytest.raises(ValueError, match="regular file"):
         next(follow_eve(fifo))
+
+
+def write_events(path, events):
+    path.write_text("".join(json.dumps(event) + "\n" for event in events))
+
+
+def test_history_returns_last_matching_alerts_in_file_order_without_writing(tmp_path):
+    path = tmp_path / "eve.json"
+    first, second = alert(1), alert(2)
+    second["flow_id"] = 123
+    second["src_ip"] = "192.0.2.1"
+    write_events(path, [alert(1), {"event_type": "stats"}, alert(1, "other0"),
+                        first, alert(4), second, alert(True), alert(None)])
+    before = path.read_bytes()
+    value = recent_alerts(path, "eth1", limit=2, max_priority=2)
+    assert value == {
+        "schema_version": 1, "interface": "eth1", "events": [first, second],
+        "count": 2, "limit": 2, "max_priority": 2, "scan_limited": False,
+        "scanned_bytes": len(before), "scan_limit_bytes": eve_viewer.MAX_RECENT_SCAN_BYTES,
+    }
+    assert path.read_bytes() == before
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("priority,selected", [(1, True), (2, True), (3, False),
+                                               (4, False), (True, False), (None, False), (0, False)])
+def test_priority_filter_is_cumulative_and_rejects_unknown_values(priority, selected):
+    assert (format_event(alert(priority), "eth1", color=False, max_priority=2) is not None) == selected
+
+
+def test_priority_filter_preserves_capture_statistics():
+    event = {"event_type": "stats", "stats": {"capture": {"kernel_packets": 42, "kernel_drops": 1}}}
+    assert "STATS" in format_event(event, "eth1", color=False, max_priority=1)
+
+
+@pytest.mark.parametrize("kwargs", [{"limit": 0}, {"limit": 101}, {"limit": True},
+                                    {"max_priority": 0}, {"max_priority": 5},
+                                    {"max_priority": True}, {"max_priority": "2"}])
+def test_invalid_history_filters_fail_before_opening_a_log(tmp_path, kwargs):
+    with pytest.raises(ValueError):
+        recent_alerts(tmp_path / "absent", "eth1", **kwargs)
+
+
+def test_history_ignores_partial_oversized_malformed_and_nonfinite_lines(tmp_path, monkeypatch):
+    path = tmp_path / "eve.json"
+    valid = json.dumps(alert()).encode()
+    path.write_bytes(
+        b"not-json\n[]\n" + b"x" * 500 + valid + b"\n"
+        + b'{"event_type":"alert","in_iface":"eth1","alert":{},"n":NaN}\n'
+        + b'{"event_type":"alert","in_iface":"eth1","alert":{},"n":1e400}\n'
+        + b"[" * 1500 + b"]" * 1500 + b"\n"
+        + valid + b"\n" + valid
+    )
+    monkeypatch.setattr(eve_viewer, "MAX_EVE_LINE_BYTES", 200)
+    assert recent_alerts(path, "eth1")["events"] == [alert()]
+
+
+@pytest.mark.parametrize("boundary", ["inside", "newline"])
+def test_history_bounds_scan_and_handles_leading_boundary(tmp_path, monkeypatch, boundary):
+    path = tmp_path / "eve.json"
+    line = json.dumps(alert()).encode() + b"\n"
+    if boundary == "inside":
+        # A JSON-looking suffix of an older, invalid line is not a new event.
+        path.write_bytes(b"prefix" + line + line)
+        budget = len(line) * 2
+    else:
+        path.write_bytes(b"older\n" + line)
+        budget = len(line)
+    monkeypatch.setattr(eve_viewer, "MAX_RECENT_SCAN_BYTES", budget)
+    value = recent_alerts(path, "eth1")
+    assert value["events"] == [alert()]
+    assert value["scan_limited"] is True
+    assert value["scanned_bytes"] == value["scan_limit_bytes"] == budget
+
+
+def test_history_does_not_include_concurrent_appends(tmp_path, monkeypatch):
+    path = tmp_path / "eve.json"
+    write_events(path, [alert(1)])
+    original_open = eve_viewer._open_eve
+
+    class AppendingSource:
+        def __enter__(self):
+            self.source = original_open(path)
+            return self
+
+        def __exit__(self, *args):
+            self.source.close()
+
+        def __getattr__(self, name):
+            return getattr(self.source, name)
+
+        def readline(self, size):
+            with path.open("a") as out:
+                out.write(json.dumps(alert(2)) + "\n")
+            return self.source.readline(size)
+
+    monkeypatch.setattr(eve_viewer, "_open_eve", lambda _path: AppendingSource())
+    assert recent_alerts(path, "eth1")["events"] == [alert(1)]
+    assert path.read_text().count("event_type") == 2
+
+
+@pytest.mark.parametrize("kind", ["symlink", "parent-symlink", "fifo", "directory"])
+def test_history_refuses_nonregular_or_symlinked_logs(tmp_path, kind):
+    original = tmp_path / "original"
+    original.mkdir()
+    (original / "eve.json").write_text(json.dumps(alert()) + "\n")
+    path = tmp_path / "eve.json"
+    if kind == "symlink":
+        path.symlink_to(original / "eve.json")
+    elif kind == "parent-symlink":
+        (tmp_path / "link").symlink_to(original, target_is_directory=True)
+        path = tmp_path / "link" / "eve.json"
+    elif kind == "fifo":
+        os.mkfifo(path)
+    else:
+        path.mkdir()
+    with pytest.raises((OSError, ValueError)):
+        recent_alerts(path, "eth1")
+
+
+def test_follow_skips_nonfinite_json_before_a_valid_event(tmp_path, monkeypatch):
+    path = tmp_path / "eve.json"
+    path.touch()
+
+    def append(_delay):
+        with path.open("a") as out:
+            out.write('{"n":Infinity}\n{"n":1e400}\n' + json.dumps(alert()) + "\n")
+
+    monkeypatch.setattr(eve_viewer.time, "sleep", append)
+    events = follow_eve(path)
+    try:
+        assert next(events) == alert()
+    finally:
+        events.close()

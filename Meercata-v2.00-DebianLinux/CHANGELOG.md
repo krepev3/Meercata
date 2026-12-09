@@ -2,6 +2,189 @@
 
 All notable v2 changes are recorded here. Entries must state the scope, affected production requirement, verification performed, and rollback or compatibility impact.
 
+## 2026-12-09 — Dev28 revision 3 production backup permission fix
+
+- Reproduce a revision-2 interface-configuration refusal while validating saved
+  candidates. The generic configuration parent guard incorrectly rejected the
+  package's intentional root-owned sticky data directory (1770) before active
+  files or service state changed.
+- Permit that exact parent only for reads inside the fixed IDS transaction
+  store, retaining root ownership, mode-0700 private descendants, link refusal
+  and strict ordinary configuration guards. Preserve the packaged permissions.
+- Add a disposable user-namespace/chroot regression using production paths,
+  real root ownership and enabled production guards. Verify unchanged/stopped/
+  running changes, owned rollback and refusal of unsafe parent modes/scope.
+  Service behavior is simulated; host services are untouched by this fixture.
+- Skip unchanged explicit menu selections as well as automatic ones. Publish
+  native revision 3, preserving older artifacts, configuration and journals.
+
+## 2026-12-09 — Dev28 revision 2 OS connection detection
+
+- Detect OS-selected egress through bounded IPv4/IPv6 kernel route lookups for
+  the caller's UID and inspect the winning FIB entry for multiple paths. Show
+  the detected connection alongside configured capture and offer it as the
+  selector's default. Matching settings require no menu write or restart.
+- Add `configure-interface --auto` and fixed no-interface-operand helper
+  operations. Independently resolve the OS connection in the root helper,
+  bind it to the reviewed digest and recheck before/after owned changes.
+  Update both AF_PACKET and controller settings through existing transactional
+  validation, rollback and recovery, without requiring a user-supplied NIC name.
+- Refuse conflicting address-family choices, multipath, unsupported/down
+  interfaces and unreliable routes; retain explicit selection for these cases.
+  Add detection/routing-race/default-selection tests and declare `iproute2`.
+  This is detection on request, not a background route-following service.
+  Native revision 2 supersedes revision 1; older immutable evidence is retained.
+
+## 2026-12-09 — Dev28 confirmed IDS capture-interface selection
+
+- Add actual-interface inventory and a confirmed menu selector (1 → 1 → 6).
+  Preview coordinated capture/health updates, preserve comments and tuning,
+  and bind application to the reviewed file/runtime digest.
+- Strictly validate staged YAML before replacement. Restart a running passive
+  sensor on the new interface; preserve stopped state. Save private backups,
+  metadata/ACLs, receipts and audit in the shared IDS transaction machinery.
+  Roll back owned changes on failure and expose interrupted recovery through
+  existing IDS commands. Refuse foreign state and ambiguous command outcomes.
+- Support fixed distribution-service AF_PACKET selection for the Kali setup,
+  retaining the Debian 13 managed-unit gate. Keep IPS/rule promotion gated and
+  preserve delivery state, showing an explicit-resync notice when an existing
+  alert checkpoint binds to the old interface.
+- Add switching, partial replacement, restart failure, stale preview,
+  permission, cancellation, drift and durable recovery regression. Advance to
+  dev28 revision 1 and declare PyYAML/python3-yaml. Installed hardware switching
+  remains a separate check; dev27 VM/load evidence retains its original scope.
+
+## 2026-12-08 — Dev27 revision 2 alert-timer reactivation
+
+- Fix an installed scheduling defect reproduced after stopping/re-enabling the
+  alert timer once prior oneshot metadata had been collected in the same boot:
+  the timer could remain active with an infinite next deadline. Schedule the
+  initial run relative to activation, retaining one-minute recurring delivery.
+  Remove the calendar-only persistence flag from this monotonic timer.
+- Add an immutable-package, two-stage Debian 13 VM gate outside the installed
+  runtime. It checks real detection/TLS delivery, permissions, acknowledgement
+  loss, SIGKILL, outage/credential/CA recovery, EVE/receipt rotation, bounded
+  ENOSPC, repeated stock timer invocations, same-boot reactivation and reboot.
+- Record the failed revision-1 scheduling observation separately from the final
+  revision-2 qualification. Add guard/evidence tests and an installed procedure.
+  The application version remains dev27; the native package advances to revision
+  2. Installation still enables no service, preserves runtime data on removal,
+  and leaves public IPS and live rule promotion gated.
+
+## 2026-12-08 — Dev27 IDS detection delivery
+
+- Forward P1/P2 detections by default on the configured IDS interface using the
+  existing verified-HTTPS collector contract. Keep detection outbox/receipts and
+  checkpoints separate from health transitions. Export bounded alert/network
+  metadata and exclude packet payloads and application objects.
+- Persist enqueue intent before advancing EVE position; resume interrupted work
+  with stable IDs. Bound scans and retain queue pressure, partial records and
+  rename/create rotation state. Expose source gaps with explicit acknowledged
+  EOF resync. Add durable operator retry for dead letters without changing IDs.
+- Add CLI, confirmed menu, opt-in service-user timer, receipt retention, package
+  removal handling, operating contract and versioned schemas. Share transport,
+  bounded retry and TLS/token/CA checks with the existing health connector.
+- Verify restart/SIGKILL, malformed/oversized input, rotation/gaps, pressure,
+  outage backoff, acknowledgement loss with collector deduplication, credential
+  rejection and interrupted retry. Record local TLS evidence separately; real
+  destination authorization/notification routing and installed scheduling remain
+  deployment gates, followed by capacity/soak and release operations.
+- Advance to 2.0.0.dev27 / 2.0.0~dev27-1. Existing configurations default to P1/P2;
+  no timer is enabled on install. Existing health queues retain their locations
+  and event format. Runtime state is preserved on removal. Public IPS and live
+  rule promotion remain gated.
+
+## 2026-12-08 — Dev26 controlled passive IDS lifecycle
+
+### Scope and production requirement
+
+- Add public IDS status/start/stop/history/show/recovery commands and a confirmed
+  IDS menu. A dedicated notification-aware unit launches fixed AF_PACKET capture
+  and the approved active rules. No caller-selected unit, path or executable is
+  accepted by the privileged boundary; IPS and rule promotion remain gated.
+- Execute lifecycle transactions in the restricted root helper with private
+  authoritative state, durable command receipts, actor/audit records, shared
+  controller locking, bounded validation/readiness/health and rollback.
+- Refuse conflicting engines/hooks, modified package/unit state, unsafe paths,
+  configuration drift and stale runtime identity. Unsealed outcomes require
+  manual restoration before explicit recovery. Stop remains available with
+  broken active YAML/rules. Installation and ordinary start/stop do not enable
+  boot startup; package removal stops/disables the managed IDS unit first.
+- Add mode-allowlisted health.service_unit with legacy defaults preserved,
+  root-owned operator-writable controller locking in a sticky runtime directory,
+  the managed unit/launcher, operating contract, package inventory and AD-012.
+
+### Verification and compatibility
+
+- Exercise successful/idempotent lifecycle, validation/health failures, every
+  durable interruption boundary, recovery retry, foreign runtime/config drift,
+  lock/audit refusal, fixed argv/build features, menu confirmation and package
+  policy. Installed Debian 13 evidence records the exact tested artifact.
+- Advance to 2.0.0.dev26 / 2.0.0~dev26-1. Preserve historical qualification
+  evidence and the dev25-only monitor VM gate. Local deterministic monitoring
+  qualification schemas also admit dev26 reruns.
+- Existing IDS/IPS health configurations keep their prior defaults. Managed IDS
+  requires explicit root configuration. Runtime data is preserved on removal;
+  package downgrade and production rollout remain separate qualification gates.
+
+## 2026-12-08 — Dev25 revision 3 installed IDS alert qualification
+
+- Qualify the existing `2.0.0~dev25-3` artifact in a fresh, checksum-pinned
+  Debian 13 KVM guest with real Suricata 8.0.8 AF_PACKET capture and four local
+  ICMP rules. All seventeen checks passed, including P1–P4 detection, history
+  schema/filtering, live JSON/statistics, rotation, controlled copytruncate,
+  sensor restart, terminal menu/color/interrupt behavior, permissions, symlink
+  refusal, unchanged protected files/monitor state, and normal reboot recovery.
+- Add a guarded two-phase repository qualifier outside the installed package.
+  Preserve the qualified artifact and record its digest, installed payload
+  integrity, two boot IDs, runtime versions, and host recovery observations in
+  separate `ids-alerts-vm-dev25-rev3` evidence. The final gate used a fresh overlay.
+- Pass all 598 v2 tests, including nine tests of the qualifier's platform guards
+  and monitor-inventory comparison. Record setup/tool corrections separately
+  from the final successful guest evidence.
+- This qualification changes no application runtime or public mutation gate.
+  The earlier revision-1 monitoring/delivery report remains separate. Full
+  ruleset/target-hardware capacity, rapid truncate/regrowth, notifications, soak,
+  and release operations remain open. The next implementation step is the
+  controlled IDS start/stop workflow; IPS activation remains gated.
+- Removing the repository tool, guard tests, and qualification documentation
+  requires no runtime-data migration. Disposable VM services were stopped and
+  disabled before the guest, seed server, disk overlays, and SSH key were removed.
+
+## 2026-12-08 — Dev25 Debian revision 3, IDS alert history and CLI
+
+### Scope and production requirement
+
+- Add `meercata alerts` for the latest matching IDS detections and
+  `meercata alerts --watch` for live EVE alerts/capture statistics.
+- Support cumulative P1–P4 priority filtering, bounded history limits, a
+  versioned JSON history envelope, and newline-delimited EVE JSON for live use.
+- Add recent IDS alerts to monitoring menu option 8 without renumbering the
+  existing actions. Limit history to 100 results and the current log's final
+  8 MiB; expose incomplete scan coverage rather than implying archive coverage.
+- Preserve the configured EVE filename after path-boundary validation, allowing
+  reader symlink checks and rotation to operate on that filename. Reject
+  malformed, partial, oversized, and nonfinite JSON records in both readers.
+
+### Verification
+
+- Exercise history ordering/filtering, scan/record limits, concurrent appends,
+  malformed/hostile records, symlink/nonregular-file refusal, color preferences,
+  live EOF/rotation/truncation, read-only CLI/menu dispatch, JSON, and error exits.
+- All 589 v2 regression tests passed, including reproducible native Debian
+  builds and the six-check staged-image qualification. Revision 1's installed
+  VM qualification remains recorded separately.
+
+### Compatibility and rollback
+
+- Preserve existing command and monitoring schemas. New alert commands perform
+  no mutation and request no elevated privileges. Public IDS/IPS lifecycle and
+  rule promotion gates remain in place.
+- Revision 3 can be replaced with revision 2 without runtime-data migration.
+  EVE symlinks previously hidden by configuration path resolution are now
+  refused by the readers. External collector, target-hardware traffic, soak,
+  and release-operation gates remain open.
+
 ## 2026-11-29 — Dev25 Debian revision 2, live IDS alerts
 
 The monitoring menu now follows new EVE alerts on the configured interface.

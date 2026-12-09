@@ -116,7 +116,7 @@ class TerminalMenu:
             self._print("  Profile       : UNCONFIGURED / UNREADABLE (menu remains available)")
         self._print(f"  Last health   : {self.last_health}")
         self._print(f"  Last service  : {self.last_service}")
-        self._print("  Development build: public IDS/IPS start and live rule promotion unavailable.")
+        self._print("  Development build: managed IDS controls available; IPS and live rule promotion gated.")
         self._print(f"\n-- {title} --\n")
 
     def _menu(self, title: str, items: Sequence[tuple[str, Action]], *, root: bool = False) -> None:
@@ -205,15 +205,96 @@ class TerminalMenu:
 
     def _suricata(self) -> None:
         self._menu("Suricata control", (
-            ("IDS (sniff-only) [unavailable]", self._unavailable(
-                "The public IDS start/stop workflow has not been migrated. "
-                "Installed lab IDS runs through the configured Suricata systemd service.")),
+            ("IDS (sniff-only)", self._ids),
             ("IPS (NFQUEUE inline) [gated]", self._unavailable(
                 "Public IPS activation is release-gated. The private qualification target is not exposed here.")),
             ("Status / refresh health", self._health),
             ("Watch health (Ctrl+C to stop)", self._command("health", "--watch")),
             ("Monitoring", self._monitoring),
         ))
+
+    def _ids(self) -> None:
+        self._menu("Managed IDS", (
+            ("Status", self._command("ids", "status", "--json", pretty=True)),
+            ("Start IDS", self._command("ids", "start", "--json", pretty=True,
+                confirmation="Start the configured passive IDS service and record a transaction?")),
+            ("Stop IDS", self._command("ids", "stop", "--json", pretty=True,
+                confirmation="Stop the managed IDS service and record a transaction?")),
+            ("Recent IDS transactions", self._command("ids", "transactions", "--json", pretty=True)),
+            ("Recover interrupted IDS transaction", lambda: self._perform(self._recover_ids)),
+            ("Configure capture interface / detect OS connection", lambda: self._perform(self._configure_interface)),
+        ))
+
+    def _json_command(self, argv: Sequence[str]) -> dict:
+        output = io.StringIO()
+        code = self.invoke(argv, output, _Output(self.stderr))
+        if code:
+            raise ValueError(f"Interface request failed (exit {code}); see the reported error.")
+        value = json.loads(output.getvalue())
+        if not isinstance(value, dict):
+            raise ValueError("Interface request returned an invalid report.")
+        return value
+
+    def _configure_interface(self) -> None:
+        inventory = self._json_command(("ids", "interfaces", "--json"))
+        interfaces = inventory["interfaces"]
+        self._print(f"Current capture interface: {inventory.get('configured_interface') or 'not configured'}")
+        detection = inventory.get("detected_connection", {})
+        detected = detection.get("status") == "detected"
+        if detected:
+            self._print(f"Detected OS connection: {detection['interface']} ({detection['target']['kind']})")
+            self._print("A) Use the detected OS connection (recommended)")
+        elif detection.get("reason"):
+            self._print(detection["reason"])
+        if not interfaces:
+            self._print("No Ethernet-compatible capture interfaces found.")
+            return
+        for number, item in enumerate(interfaces, 1):
+            self._print(f"{number}) {item['name']} | {item['kind']} | {item['state']}"
+                        + (" | current" if item["current"] else ""))
+        choice = self._read("Interface number, A or Enter for detected connection, 0 to cancel: "
+                            if detected else "Select interface number (0 or Enter cancels): ")
+        automatic = detected and choice.lower() in {"", "a", "auto"}
+        if choice == "0" or (not detected and choice == ""):
+            self._print("Cancelled.")
+            return
+        if not automatic and (not choice.isascii() or not choice.isdecimal() or not 1 <= int(choice) <= len(interfaces)):
+            raise ValueError("Choose one of the listed interface numbers.")
+        selection = ("--auto",) if automatic else (interfaces[int(choice) - 1]["name"],)
+        plan = self._json_command(("ids", "configure-interface", *selection, "--json"))
+        interface = plan["interface"]
+        self._print(f"Capture interface: {plan['previous_interface']} -> {plan['interface']}")
+        if plan["previous_suricata_interface"] != plan["previous_interface"]:
+            self._print(f"Sensor capture configuration: {plan['previous_suricata_interface']} -> {plan['interface']}")
+        self._print("Capture and health monitoring will use the same interface after validation.")
+        for warning in plan.get("warnings", []):
+            self._print(warning)
+        if not plan.get("changed", True):
+            description = "OS connection" if automatic else "selected interface"
+            self._print(f"Capture and health interface settings already match the {description}. No changes are needed.")
+            return
+        if plan["restart_required"]:
+            self._print(f"The running {plan['unit']} will stop briefly and restart on the selected interface.")
+        else:
+            self._print("A stopped sensor stays stopped. An unchanged configuration needs no restart.")
+        if self._read("Apply this interface configuration? [y/N]: ").lower() not in {"y", "yes"}:
+            self._print("Cancelled.")
+            return
+        self.last_health, self.last_service = "NOT CHECKED (interface configuration requested)", "NOT CHECKED"
+        result = self._json_command(("ids", "configure-interface", *selection, "--apply", "--plan",
+                                     plan["plan_sha256"], "--json"))
+        self._print(f"Interface configuration: {result.get('state', 'unknown')}")
+        if result.get("state") == "COMMITTED":
+            self._print(f"Capture interface: {interface}. Select health refresh to check the sensor.")
+        if result.get("transaction_id"):
+            self._print(f"Transaction: {result['transaction_id']}")
+
+    def _recover_ids(self) -> None:
+        transaction_id = self._uuid("IDS transaction ID")
+        if transaction_id and self._read("Restore the transaction's prior IDS service state? [y/N]: ").lower() in {"y", "yes"}:
+            self._execute(("ids", "recover", transaction_id, "--json"), pretty=True)
+        else:
+            self._print("Cancelled.")
 
     def _monitoring(self) -> None:
         self._menu("Threat Monitoring / health events", (
@@ -225,6 +306,8 @@ class TerminalMenu:
             ("Check monitoring freshness", self._command("monitor", "freshness", "--json", pretty=True)),
             ("Watch health (Ctrl+C to stop)", self._command("health", "--watch")),
             ("HTTPS delivery", self._delivery),
+            ("Recent IDS alerts (last 20)", self._command("alerts", "--limit", "20")),
+            ("IDS alert delivery", self._alert_delivery),
         ))
 
     def _watch_alerts(self) -> None:
@@ -252,6 +335,15 @@ class TerminalMenu:
             ("Undeliverable events", self._command("monitor", "dead-letters", "--json", "--limit", "20", pretty=True)),
             ("Deliver due events now", self._command("monitor", "deliver", "--json", pretty=True,
                 confirmation="Send due health events to the root-configured HTTPS collector?")),
+        ))
+
+    def _alert_delivery(self) -> None:
+        self._menu("IDS alert delivery", (
+            ("Checkpoint / queue status", self._command("alert-delivery", "status", "--json", pretty=True)),
+            ("Delivery health", self._command("alert-delivery", "health", "--json", pretty=True)),
+            ("Undeliverable alerts", self._command("alert-delivery", "dead-letters", "--json", pretty=True)),
+            ("Collect and deliver alerts now", self._command("alert-delivery", "run", "--json", pretty=True,
+                confirmation="Collect new IDS alerts and send due alerts to the configured HTTPS collector?")),
         ))
 
     def _rules(self) -> None:

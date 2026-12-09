@@ -9,3 +9,15 @@
     notifempty
     create 0600 meercata meercata
 }
+
+/var/log/meercata/alerts/delivery-receipts.jsonl {
+    su meercata meercata
+    weekly
+    size 4M
+    rotate 12
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0600 meercata meercata
+}

@@ -1,0 +1,6 @@
+profile,requested_pps,tcpreplay_reported_pps,sent_packets,decoded_packets,kernel_drops,primary_oracle_mismatches,cpu_mean_percent_one_core,cpu_peak_percent_one_core,rss_peak_mib,rss_peak_percent_guest_ram,rss_warning_crossed,selected_alerts,manual_drain_seconds,capture_oracle_status,live_oracles_before_shutdown
+100pps,100,100.09,1000,1000,0,0,1.759,14.952,446.926,11.3957,False,4,0.585,clean,True
+1000pps,1000,1000.09,10000,10000,0,0,4.299,9.976,456.691,11.6447,False,40,1.55,clean,True
+5000pps,5000,5000.09,50000,50000,0,0,14.448,34.867,502.426,12.8108,False,200,8.532,clean,True
+20000pps,20000,20000.08,200000,200000,0,0,31.502,59.86,676.336,17.2452,False,800,32.893,clean,True
+50000pps,50000,50000.08,500000,500000,0,0,79.958,158.976,1023.68,26.1017,True,2000,105.998,clean,True

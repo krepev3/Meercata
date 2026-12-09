@@ -10,6 +10,11 @@ Phases 1–3 implement transaction, health, staging, validation, reload orchestr
 
 | Operation ID | Purpose | Expected privilege | Input boundary | Owned targets |
 |---|---|---|---|---|
+| `ids.start` / `ids.stop` | Transactional passive IDS lifecycle | Fixed root helper for operator group | No operands | `meercata-suricata-ids.service`, root-private IDS state and audit |
+| `ids.interface-plan` / `ids.interface-apply` | Preview/apply coordinated passive capture selection | Fixed root helper for operator group | Existing interface name; apply also requires reviewed SHA-256 digest | Fixed controller/Suricata configs, configured allowlisted sensor unit, private IDS journal |
+| `ids.interface-auto-plan` / `ids.interface-auto-apply` | Detect OS connection and preview/apply matching capture settings | Fixed root helper for operator group | No interface operand; apply requires reviewed SHA-256 digest | Caller-UID fixed kernel route lookups and the same fixed interface transaction targets |
+| `ids.transactions` / `ids.show` | Inspect trusted lifecycle history | Fixed helper for operator group | No operand or one canonical UUID | Root-private IDS transaction metadata |
+| `ids.recover` | Restore an interrupted IDS operation's owned configuration and prior service state | Fixed root helper for operator group | One canonical IDS transaction UUID | Recorded allowlisted IDS unit, configuration backups and private receipts |
 | `suricata.config.validate` | Validate a staged Suricata configuration | Dedicated service identity or root only when file access requires it | Canonical staged config path under `/var/lib/meercata/transactions/` | Read-only staged artefacts |
 | `suricata.service.start` | Start the production Suricata unit | Root through fixed sudoers helper | No arbitrary unit name | Approved Meercata Suricata unit |
 | `suricata.service.stop` | Stop the production Suricata unit | Root through fixed sudoers helper | No arbitrary unit name | Approved Meercata Suricata unit |

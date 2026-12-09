@@ -1,0 +1,178 @@
+{
+  "cause": "Periodic EVE output repeated stale worker-local counters for multiple samples. Final shutdown totals in the same initial run later showed complete accounting.",
+  "correction": "Settle for at least five seconds and four unchanged distinct samples; use synchronized graceful-shutdown totals. Independently observe all primary oracles before shutdown.",
+  "initial_attempt": {
+    "checks": [
+      {
+        "check_id": "platform.package",
+        "details": {
+          "package": {
+            "payload_files": 178,
+            "sha256": "dd1fedcbbb4958be3ae76f5fc6b6478e51d6484f6de588646ab2d2975a897816",
+            "version": "2.0.0~dev27-2",
+            "versions": {
+              "logrotate": "3.22.0-1",
+              "meercata": "2.0.0~dev27-2",
+              "nftables": "1.1.3-1",
+              "suricata": "1:8.0.8-1~bpo13+2",
+              "suricata-update": "1.3.8-1~bpo13+1",
+              "systemd": "257.13-1~deb13u1"
+            }
+          },
+          "platform": {
+            "architecture": "x86_64",
+            "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+            "kernel": "6.12.117+deb13-cloud-amd64",
+            "os_id": "debian",
+            "pid1": "systemd",
+            "python": "3.13.5",
+            "version_id": "13",
+            "virtualization": "kvm"
+          }
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "rules.full-snapshot",
+        "details": {
+          "active_rules_with_canary": 53701,
+          "active_sha256": "96499ca2ce6800be72f8e59d3efcc9472381c6347d946050e2dce5914383f3ed",
+          "base_rules": {
+            "action_counts": {
+              "alert": 53699,
+              "drop": 1
+            },
+            "active_rules": 53700,
+            "disabled_rules": 15981,
+            "sha256": "4516701d928eb2b66a36b07854bff808a0ed8314d53250d054fbc670cb1212d3",
+            "size_bytes": 46328967
+          },
+          "cache_files": {
+            "data/update/cache/78e15230250473a88dad7eeb1f47b775-emerging.rules.tar.gz": "a6e44791df175efe3b25376b5c7eb02cf9bc4ef772e746d3fb59278a8dfbf456"
+          },
+          "canary_sha256": "66219b002cda99a86e55bf6b49d91afe3949378ad5ef2fbe74fa77df098acd4e"
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "load.topology",
+        "details": {
+          "capture_workers": 2,
+          "ipv4_forwarding": false,
+          "management_interface_used_for_replay": false,
+          "namespace_routes": [],
+          "offloads_disabled": true,
+          "replay_interface": "mrc-tx0",
+          "replay_namespace": "mrc-load-tx",
+          "sensor_addresses": [],
+          "sensor_interface": "mrc-ids0"
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "load.reviewed-corpus",
+        "details": {
+          "cases": [
+            {
+              "alert_counts": {
+                "2032091": 1
+              },
+              "case_id": "dns-scan-positive",
+              "status": "passed"
+            },
+            {
+              "alert_counts": {
+                "2031459": 1
+              },
+              "case_id": "http-exploit-positive",
+              "status": "passed"
+            },
+            {
+              "alert_counts": {
+                "2100498": 1
+              },
+              "case_id": "tcp-response-positive",
+              "status": "passed"
+            },
+            {
+              "alert_counts": {
+                "2001597": 1
+              },
+              "case_id": "udp-remote-positive",
+              "status": "passed"
+            },
+            {
+              "alert_counts": {},
+              "case_id": "dns-benign",
+              "status": "passed"
+            },
+            {
+              "alert_counts": {},
+              "case_id": "http-benign",
+              "status": "passed"
+            },
+            {
+              "alert_counts": {},
+              "case_id": "tls-benign",
+              "status": "passed"
+            }
+          ],
+          "passed_cases": 7
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "load.profile-oracles",
+        "details": {
+          "canary_rule_is_supplemental": true,
+          "independent_offline_references": true,
+          "live_tcp_ack_and_close": true,
+          "profiles": 5
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "load.profile.100pps",
+        "details": {
+          "achieved_pps": 100.1,
+          "assessment": {
+            "capture_accounting_clean": false,
+            "kernel_drop_percent_of_sent": 0.0,
+            "primary_alert_mismatches": {},
+            "requested_rate_achieved": true,
+            "status": "degraded",
+            "undecoded_packets": 151,
+            "undecoded_percent_of_sent": 15.1
+          },
+          "rss_max_bytes": 468643840
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "load.profile.1000pps",
+        "details": {
+          "achieved_pps": 1001.001,
+          "assessment": {
+            "capture_accounting_clean": false,
+            "kernel_drop_percent_of_sent": 0.0,
+            "primary_alert_mismatches": {},
+            "requested_rate_achieved": true,
+            "status": "degraded",
+            "undecoded_packets": 1807,
+            "undecoded_percent_of_sent": 18.07
+          },
+          "rss_max_bytes": 479313920
+        },
+        "status": "passed"
+      }
+    ],
+    "error": "ValueError: packet measurements are inconsistent or contaminated",
+    "schema_version": 1,
+    "status": "failed"
+  },
+  "regression_test": "test_counter_settling_does_not_accept_short_stale_worker_plateau",
+  "schema_version": 1,
+  "status": "harness-counter-window-corrected",
+  "trace_file": "dist/qualification-inputs/ids-load-dev27-rev2/counter-calibration-trace.txt",
+  "trace_sha256": "bc5797c81cf934061a2ddb043387e23b8a6f471dc726200a2c260bfac7279156"
+}

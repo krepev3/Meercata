@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-09",
+  "debian_version": "2.0.0~dev28-2",
+  "deployment": {
+    "host_configuration_changed_by_development": false,
+    "host_package_updated": false,
+    "host_sensor_restarted_by_development": false,
+    "observed_installed_package_version": "2.0.0~dev25-2",
+    "previous_dev27_revision2_artifact_unchanged": true,
+    "public_ips_enabled": false
+  },
+  "implemented": [
+    "Kernel IPv4/IPv6 selected-route and FIB lookups using the caller UID; no probe packets",
+    "Automatic AF_PACKET and health-interface alignment without a user-supplied NIC name",
+    "Read-only no-change menu result when both interface settings already match",
+    "Independent privileged detection and route-identity rechecks around configuration/restart",
+    "Explicit fallback for split families, multipath, tunnels, disconnected or unreliable routes",
+    "Existing interface inventory with current interface and link state",
+    "Menu 1/1/6 with default-no confirmation and reviewed preview digest",
+    "Coordinated comment-preserving controller TOML and AF_PACKET YAML editing",
+    "Strict candidate validation; restart running sensor and preserve stopped state",
+    "Root-private backups, preserved ownership/modes/ACLs and shared controller locking",
+    "Owned rollback and explicit recovery at durable interruption boundaries",
+    "Fixed helper permissions; no caller-supplied unit, executable or file paths",
+    "Visible explicit alert-checkpoint resync requirement; queued delivery state preserved"
+  ],
+  "limitations": [
+    "Restart/rollback integration tests use isolated filesystems and simulated service backends.",
+    "Actual installed Wi-Fi/Ethernet switching remains to be verified on hardware.",
+    "Existing alert forwarding checkpoints require explicit reviewed resync after source-interface changes.",
+    "Managed IDS restart retains Debian 13 x86-64 qualification gate; Kali distribution AF_PACKET path is separate.",
+    "Historical dev27 installed/load evidence has not been transferred to the new dev28 package.",
+    "Detection runs on request; it does not install a background connection-following daemon.",
+    "Fixed Internet route lookups do not describe every policy-routed flow or prove Internet reachability.",
+    "Multiple simultaneous capture interfaces and complex YAML editing remain outside the supported editor."
+  ],
+  "package": {
+    "architecture": "all",
+    "artifact": "meercata_2.0.0~dev28-2_all.deb",
+    "debian_version": "2.0.0~dev28-2",
+    "payload_directories": 12,
+    "payload_files": 181,
+    "project_version": "2.0.0.dev28",
+    "schema_version": 1,
+    "sha256": "eacaffd6dd4153d0733a23152620819c98e1837faff15d306cf0a8ee66d49486",
+    "size_bytes": 250644,
+    "status": "built-and-verified",
+    "verification": {
+      "active_configuration_included": false,
+      "architecture": "all",
+      "maintainer_scripts": 4,
+      "manifest_files": 181,
+      "package": "meercata",
+      "root_owned_archive_entries": true,
+      "version": "2.0.0~dev28-2"
+    }
+  },
+  "previous_immutable_artifacts_sha256": {
+    "dev27_revision2": "dd1fedcbbb4958be3ae76f5fc6b6478e51d6484f6de588646ab2d2975a897816",
+    "dev28_revision1": "a557b174bbb70d8a6f059dbb01314386590083bf985decb4f51c963fee57cd80"
+  },
+  "privilege_policy": {
+    "interface_configuration": "root / meercata-operators only",
+    "monitoring_service_identity": "read-only health authorization retained",
+    "visudo_syntax": "passed"
+  },
+  "project_version": "2.0.0.dev28",
+  "readiness_estimate": {
+    "ids_engineering_complete_percent": [
+      85,
+      90
+    ],
+    "method": "Rough prior estimate retained; interface usability does not close sustained delivery, hardware, soak or release gates.",
+    "remaining_percent": [
+      10,
+      15
+    ]
+  },
+  "real_engine_validation": "ids-interface-engine-dev28.json",
+  "regression": {
+    "failed": 0,
+    "frozen_v1_manifest_files_unchanged": 20,
+    "passed": 827,
+    "skipped": 0
+  },
+  "runtime_connection_detection": {
+    "evidence": "ids-os-connection-dev28-rev2.json",
+    "result": {
+      "interface": "wlan0",
+      "reason": "OS route lookups select wlan0.",
+      "routes": [
+        {
+          "family": "ipv4",
+          "interface": "wlan0",
+          "status": "route"
+        },
+        {
+          "family": "ipv6",
+          "interface": "wlan0",
+          "status": "route"
+        }
+      ],
+      "schema_version": 1,
+      "status": "detected",
+      "target": {
+        "ifindex": 3,
+        "kind": "wifi",
+        "name": "wlan0",
+        "state": "up"
+      },
+      "uid": 1000
+    }
+  },
+  "schema_version": 1,
+  "scope": "OS connection detection and coordinated passive IDS capture configuration on request",
+  "source_sha256": {
+    "IDS-INTERFACE.md": "6f620eb4d9cd41b0e1e125c0cdc1cecc727dc8d64d887dd8430017df621fa25b",
+    "meercata/cli.py": "594f3481f9e108d6dc63ecef36b712981aaf29f7c0ab41e0efb7b856b3ad799f",
+    "meercata/ids.py": "e7e2dc804c2d210ca844744d82d2c68fcb3fe00f240d8bc7c551ed14ed4f71c1",
+    "meercata/menu.py": "cf835295be259d19b3710f68c0f53ca2e2dd1dabb9722eb2f91a669687fdf3ba",
+    "meercata/network_interfaces.py": "c38adeff025b752a1ea822787f84d4caad624f53d6b1cc056df8d821b8375ab8",
+    "meercata/privileged_helper.py": "c7eb12eb4141832c2f91621387784121b4ac0df03e3bee2f3e7475a6d1055202",
+    "meercata/privileged_ids.py": "3683a4c2b6f135b913b4507dac654518e9270baa5c3b0582f34660f89057dd39",
+    "meercata/privileged_interface.py": "fdd87892542672d3d8bcb9b6ec1df3b695a24f71223a1afb404f4913e1b2f9e0",
+    "packaging/debian/control.in": "8854521174971d32d6649f04f312890327a0032148f80ccc6bc4a9e1d045e9da",
+    "packaging/sudoers.d/meercata": "18eca779b6423a4a7c4ccc7f3a892368f3183fb683a46be712f0bc1854ef0d9e",
+    "tests/test_connection_detection.py": "e3c9e88caa58830932b03cc9bdd4165433c89eb8dbd5acd3e631d807a87cb1b3",
+    "tests/test_interface_configuration.py": "a1c82bc78af1aca3b9e0f402e9555ea5937cbecb9f8643a4a4679f1567af0fe5",
+    "tests/test_menu.py": "1f51b55a66b6901330dc45989e93626c0151234dadff7a139ca50cfc4017617c"
+  }
+}

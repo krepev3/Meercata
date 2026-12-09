@@ -1,4 +1,4 @@
-.TH MEERCATA 1 "2026-10-09" "Meercata v2" "User Commands"
+.TH MEERCATA 1 "2026-12-09" "Meercata v2" "User Commands"
 .SH NAME
 meercata \- transactional CLI-only control plane for Suricata
 .SH SYNOPSIS
@@ -19,8 +19,8 @@ Alert lines show the rule priority in color and capture statistics appear as
 plain text. Ctrl+C returns to the monitoring menu. NO_COLOR disables color.
 No-argument noninteractive invocation prints help and returns 2.
 .PP
-Production rule promotion and IDS/IPS lifecycle operations remain disabled
-until their documented qualification gates are complete.
+Managed passive IDS controls are available through fixed privileged actions.
+Production deployment, rule promotion, and public IPS activation remain gated.
 .SH COMMANDS
 .TP
 .B menu
@@ -33,6 +33,41 @@ Collect one health report. Use
 for the versioned machine-readable form or
 .B --watch
 for repeated collection.
+.TP
+.B ids
+Use interfaces to list capture interfaces and the detected OS connection.
+configure-interface --auto detects OS egress and previews matching AF_PACKET
+and health settings; configure-interface IFACE selects an explicit interface.
+Automatic detection requires a reliable single-interface routing choice.
+Apply the preview with
+--apply --plan PREVIEW_SHA256, or use menu 1 then 1 then 6 for confirmed selection.
+A running sensor restarts after validation; a stopped sensor stays stopped.
+Failed owned changes roll back and interrupted changes use ids recover UUID.
+.PP
+Inspect status, start or stop the fixed managed passive IDS service, list/show
+its trusted transactions, or recover an interrupted transaction by UUID.
+Use --json for machine-readable results. Root-controlled configuration must
+select meercata-suricata-ids.service and the operator must be authorized through
+meercata-operators. Start requires strict validation, notification readiness and
+healthy service-user checks. Stop and rollback preserve configuration, rules,
+firewall state and boot enablement. See IDS-LIFECYCLE.md for setup and recovery.
+.TP
+.B alerts
+Show the latest 20 IDS alerts on the configured interface. Use
+.B --limit 1..100
+to select the number of recent matching alerts, or
+.B --watch
+to follow new alerts and capture statistics from EOF. The two options cannot
+be combined. Use
+.B --max-priority 1..4
+to select P1 through the specified priority; capture statistics are unaffected.
+.B --json
+returns a versioned history envelope, or one EVE JSON event per line with
+.BR --watch .
+History scans at most the final 8 MiB of the current log, preserves file order,
+and reports when older content was excluded. Rotated archives are not searched.
+The reader skips partial, oversized, and malformed records and follows live
+rotation/truncation using the operator's existing read permissions.
 .TP
 .B monitor
 Record and inspect durable health transitions, verify scheduled freshness,
@@ -68,6 +103,8 @@ unknown or configuration error. Monitor freshness returns 0 fresh, 2 stale,
 and 3 unknown/uninitialized. Delivery returns 2 when an envelope enters the
 dead-letter set. Other commands document their machine output and failure
 status in the installed operating contracts.
+Alerts returns 0 for successful history reads, including no matches, 3 for
+configuration/log read errors, and 130 when a live watch is interrupted.
 .SH SECURITY
 Privileged operations are restricted to fixed helper operation identifiers.
 The CLI accepts no arbitrary executable, shell command, service name, socket
@@ -77,3 +114,24 @@ See the operating contracts under
 .IR /usr/share/doc/meercata/ .
 .SH AUTHORS
 Meercata maintainers.
+
+.SH IDS ALERT DELIVERY
+.B meercata alert-delivery collect|run|deliver|status|health
+.RI [ --json ]
+.br
+.B meercata alert-delivery dead-letters
+.RI [ --limit " 1..100" ] " [--json]"
+.br
+.B meercata alert-delivery retry
+.I EVENT_ID
+.RI [ --json ]
+.br
+.B meercata alert-delivery resync --acknowledge-gap
+.RI [ --json ]
+.PP
+Forward selected IDS detection metadata through the configured HTTPS collector.
+The first collection starts at EOF. A separate durable cursor and queue preserve
+restart and retry state. The collector must deduplicate Idempotency-Key values.
+The optional meercata-alert-delivery.timer runs as the unprivileged service user.
+Source gaps require explicit acknowledgement; resync resumes at current EOF.
+See IDS-ALERT-DELIVERY.md for permissions, rotation and destination setup.

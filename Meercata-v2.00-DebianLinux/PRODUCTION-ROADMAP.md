@@ -242,6 +242,23 @@ reboot. Executed results are recorded separately in the dev25 report and
 whole-root disk exhaustion, elapsed long-duration retention/soak, hardware
 capacity, and release operations remain deployment gates.
 
+Dev25 revision 3 additionally passed a separate seventeen-check installed IDS
+alert gate on Debian 13 with Suricata 8.0.8: real P1–P4 detections, bounded history
+and priority filters, JSON, terminal menu/color/interrupt handling, log rotation,
+controlled copytruncate, permissions/symlink refusal, unchanged protected files
+and monitor state, sensor restart, and normal reboot recovery. This closes the
+operator alert-view qualification for that artifact.
+
+Dev26 subsequently completed controlled public IDS start/stop and transaction
+recovery, with nineteen installed Debian VM checks. Dev27 adds an independent
+durable detection queue, metadata-only HTTPS delivery, restart checkpoints,
+source-gap handling and explicit dead-letter retry. Its local TLS collector gate
+covers filtering, acknowledgement loss, deduplication, outage recovery and
+credential rejection. Production collector access and downstream notification
+routing are still required; installed alert-worker scheduling, full-ruleset
+hardware/load, sustained production traffic/soak and release operations remain
+open. Public IPS activation and rule promotion remain gated.
+
 ### Phase 5 — Transactional IDS/IPS lifecycle
 
 Deliverables:

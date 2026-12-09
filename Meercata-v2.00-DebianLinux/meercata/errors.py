@@ -59,6 +59,10 @@ class HealthCollectionError(MeercataError):
     """A health data source returned invalid or unusable data."""
 
 
+class AlertReadError(MeercataError):
+    """The configured EVE alert log could not be read safely."""
+
+
 class MonitorError(MeercataError):
     """Durable monitoring state or transition evidence is unsafe or unavailable."""
 
@@ -73,6 +77,10 @@ class RuleConfigurationError(MeercataError):
 
 class IpsConfigurationError(MeercataError):
     """IPS configuration is missing, unsafe, or outside the approved scope."""
+
+
+class IdsOperationError(MeercataError):
+    """A controlled IDS operation was refused or could not be verified."""
 
 
 class NftablesPolicyError(MeercataError):

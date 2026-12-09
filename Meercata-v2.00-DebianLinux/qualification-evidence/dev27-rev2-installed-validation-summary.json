@@ -1,0 +1,112 @@
+{
+  "boot_ids": [
+    "b9441834-ea12-4044-b773-852561422bf8",
+    "1a3c7856-f9ba-4249-8568-f0971afa8ff1"
+  ],
+  "byte_identical_builds": 2,
+  "cleanup": {
+    "guest_test_services_disabled_and_inactive": true,
+    "host_package_installed": false,
+    "host_sensor_services_changed": false,
+    "host_vm_and_seed_stopped": true,
+    "package_removed_with_state_preserved": true,
+    "production_alert_destination_contacted": false,
+    "temporary_guest_credentials_and_keys_removed": true,
+    "temporary_images_and_ssh_key_removed": true
+  },
+  "date": "2026-12-08",
+  "debian_version": "2.0.0~dev27-2",
+  "defect": {
+    "affected_version": "2.0.0~dev27-1",
+    "fix": "Use OnActiveSec=1min for the initial deadline and retain OnUnitActiveSec=1min; remove the calendar-only Persistent flag.",
+    "fixed_version": "2.0.0~dev27-2",
+    "regression_evidence": "Two distinct stock invocations, then cold-oneshot same-boot reactivation with a finite deadline and automatic delivery.",
+    "symptom": "Active re-enabled timer could have an infinite next deadline after prior oneshot metadata collection in the same boot."
+  },
+  "evidence": [
+    "ids-alert-delivery-vm-dev27-rev2.json",
+    "ids-alert-delivery-prepare-dev27-rev2.json",
+    "ids-alert-delivery-removal-dev27-rev2.json",
+    "ids-alert-delivery-timer-dev27-rev1-defect.json",
+    "deb-build-dev27-rev2.json",
+    "staged-dev27-rev2.json"
+  ],
+  "guest": {
+    "machine": "q35,accel=kvm,smm=off",
+    "memory_mib": 2048,
+    "network": "QEMU user network; host SSH and seed bind only to loopback",
+    "operator": "idsoperator",
+    "operator_unrestricted_sudo": false,
+    "overlay_gib": 8,
+    "product_worker_uid": 986,
+    "product_worker_user": "meercata",
+    "vcpus": 2
+  },
+  "installed_vm_checks": 18,
+  "limitations": [
+    "Synthetic ICMP/four local rules and a guest-loopback collector; no real notification destination contacted.",
+    "Forced rotation establishes generation count and writer recovery, not elapsed retention or sustained capacity.",
+    "ENOSPC is scoped to the guest alert-log tmpfs; full-root failure, abrupt power loss and long soak remain open.",
+    "The fixture enables sensor/collector/traffic units for reboot and resets oneshot accounting between independent fault probes.",
+    "Real collector authorization/routing, target-hardware/full-ruleset load, release operations and public IPS remain gated."
+  ],
+  "next_milestone": "Full-ruleset IDS load/capacity profiling; configure a real notification destination when available before soak/release acceptance",
+  "package": {
+    "artifact": "meercata_2.0.0~dev27-2_all.deb",
+    "payload_files": 178,
+    "sha256": "dd1fedcbbb4958be3ae76f5fc6b6478e51d6484f6de588646ab2d2975a897816",
+    "size_bytes": 238656
+  },
+  "package_removal": {
+    "active_timer_disabled_and_removed": true,
+    "preserved_file_hashes": 32,
+    "state_logs_config_rules_and_suricata_preserved": true
+  },
+  "platform": {
+    "architecture": "x86_64",
+    "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+    "kernel": "6.12.117+deb13-cloud-amd64",
+    "os_id": "debian",
+    "pid1": "systemd",
+    "python": "3.13.5",
+    "version_id": "13",
+    "virtualization": "kvm"
+  },
+  "project_version": "2.0.0.dev27",
+  "qualifier_sha256": "df3b2ddd0b629522c52e523328381ef5210a4609d2243f85e29f93264bdf0246",
+  "readiness_estimate": {
+    "ids_engineering_complete_percent": [
+      85,
+      90
+    ],
+    "method": "Rough unweighted engineering estimate after closing installed alert-worker qualification; not a measured completion score.",
+    "remaining_percent": [
+      10,
+      15
+    ]
+  },
+  "regression": {
+    "frozen_v1_manifest_files_unchanged": 20,
+    "v2_failed": 0,
+    "v2_passed": 695,
+    "v2_skipped": 0
+  },
+  "remaining_gates": [
+    "Real external collector authorization and downstream operator notification routing",
+    "Full-ruleset target-hardware traffic capacity, packet loss and deployment retention frequency",
+    "24\u201372-hour soak, sustained storage pressure, whole-root failure and operational recovery",
+    "Release signing, rollback and rollout; public IPS activation and live rule promotion remain gated"
+  ],
+  "runtime_source_files_matching_qualified_artifact": 63,
+  "schema_version": 1,
+  "scope": "Installed IDS alert-delivery supervision, timer reactivation fix, least-privilege operation and bounded outage/storage/reboot recovery",
+  "setup_notes": [
+    "The pinned image finished cloud-init with no errors but exit 2 for NoCloud datasource deprecation; readiness was verified separately over SSH.",
+    "Revision 1 passed an initial timer/reboot probe. Repeating the fixture in the same boot exposed a timer active with an infinite next deadline after worker metadata collection; its failed gate and scheduling state are preserved separately.",
+    "Revision 2 uses activation-relative initial scheduling. The final gate additionally requires two distinct stock invocations, then same-boot reactivation from a collected oneshot with a finite deadline and no manual worker start.",
+    "The final harness waits for the completed invocation journal after remote acceptance and removes the fixture collector mode file containing its temporary bearer token.",
+    "Development iterations used one disposable guest; the final complete gate is bound to the immutable revision-2 package and final tool digests. Independent fault probes reset oneshot start accounting; timer observation boundaries do not.",
+    "A read-only post-removal service probe was corrected to accept systemctl exit 4 for absent units alongside exit 3 for inactive installed units. Native removal and all preservation checks passed on the first removal."
+  ],
+  "staged_checks": 6
+}

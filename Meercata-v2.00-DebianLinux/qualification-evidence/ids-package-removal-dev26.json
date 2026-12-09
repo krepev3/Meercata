@@ -1,0 +1,17 @@
+{
+  "ids_state_config_rules_and_suricata_preserved": true,
+  "logs_present_after_removal": {
+    "/var/log/meercata/privileged/audit.jsonl": true,
+    "/var/log/suricata/eve.json": true
+  },
+  "managed_unit_and_authorization_removed": true,
+  "preserved_files": 71,
+  "status": "package-removal-qualified",
+  "upgrade_events": [
+    "2026-12-08 02:23:19 install meercata:all <none> 2.0.0~dev25-3",
+    "2026-12-08 02:23:20 upgrade meercata:all 2.0.0~dev25-3 2.0.0~dev26-1",
+    "2026-12-08 02:32:28 upgrade meercata:all 2.0.0~dev26-1 2.0.0~dev26-1",
+    "2026-12-08 02:37:44 upgrade meercata:all 2.0.0~dev26-1 2.0.0~dev26-1",
+    "2026-12-08 02:40:54 upgrade meercata:all 2.0.0~dev26-1 2.0.0~dev26-1"
+  ]
+}

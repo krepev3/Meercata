@@ -2,6 +2,9 @@ schema_version = 1
 
 [health]
 mode = "ids"
+# Controlled IDS commands use this dedicated service. Older configs without
+# service_unit keep health pointed at the distribution service.
+service_unit = "meercata-suricata-ids.service"
 interface = "eth0"
 queue = 0
 eve_path = "/var/log/suricata/eve.json"
@@ -37,6 +40,11 @@ max_attempts = 8
 base_retry_seconds = 30
 max_retry_seconds = 3600
 batch_size = 20
+
+[alert_forwarding]
+# Independent IDS detection queue; opt in with meercata-alert-delivery.timer.
+# Uses the HTTPS destination/token above. P1 through this priority are exported.
+max_priority = 2
 
 [ips]
 # Initial production inline scope is intentionally fail-open and gateway-only.

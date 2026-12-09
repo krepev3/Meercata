@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Meercata IDS alert history v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "interface", "events", "count", "limit", "max_priority",
+    "scan_limited", "scanned_bytes", "scan_limit_bytes"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "interface": {"type": "string", "minLength": 1, "maxLength": 15},
+    "events": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["event_type", "in_iface", "alert"],
+        "properties": {
+          "event_type": {"const": "alert"},
+          "in_iface": {"type": "string"},
+          "alert": {"type": "object"}
+        }
+      }
+    },
+    "count": {"type": "integer", "minimum": 0, "maximum": 100},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+    "max_priority": {"type": ["integer", "null"], "minimum": 1, "maximum": 4},
+    "scan_limited": {"type": "boolean"},
+    "scanned_bytes": {"type": "integer", "minimum": 0, "maximum": 8388608},
+    "scan_limit_bytes": {"const": 8388608}
+  }
+}

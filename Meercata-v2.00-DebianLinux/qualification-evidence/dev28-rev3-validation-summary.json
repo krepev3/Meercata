@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-09",
+  "debian_version": "2.0.0~dev28-3",
+  "defect": {
+    "cause": "Ordinary configuration parent checks incorrectly rejected the intentional root-owned 1770 data parent while reading private candidates.",
+    "correction": "Allow the exact sticky data parent only for fixed IDS private-store reads; require root-owned 0700 private descendants.",
+    "previous_revision": 2,
+    "reported_transaction": "e2bee9ba-6d56-4fb2-a31b-c9c8909d2a9c",
+    "reproduction": "ids-interface-rev2-parent-refusal.json",
+    "same_selection_menu": "Both explicit and automatic matching selections return without apply confirmation or mutation."
+  },
+  "deployment": {
+    "host_configuration_changed_by_development": false,
+    "host_data_parent_observed_mode": "0o1770",
+    "host_package_updated": false,
+    "host_sensor_restarted_by_development": false,
+    "observed_installed_package_version": "2.0.0~dev28-2",
+    "previous_dev27_revision2_artifact_unchanged": true,
+    "public_ips_enabled": false
+  },
+  "implemented": [
+    "Fixed private backup traversal through the packaged sticky data parent",
+    "Production guards exercised on real UID-0 ownership and POSIX modes in a disposable user-namespace chroot",
+    "Unchanged manual selections skip unnecessary apply, matching automatic selection behavior",
+    "Kernel IPv4/IPv6 selected-route and FIB lookups using the caller UID; no probe packets",
+    "Automatic AF_PACKET and health-interface alignment without a user-supplied NIC name",
+    "Read-only no-change menu result when both interface settings already match",
+    "Independent privileged detection and route-identity rechecks around configuration/restart",
+    "Explicit fallback for split families, multipath, tunnels, disconnected or unreliable routes",
+    "Existing interface inventory with current interface and link state",
+    "Menu 1/1/6 with default-no confirmation and reviewed preview digest",
+    "Coordinated comment-preserving controller TOML and AF_PACKET YAML editing",
+    "Strict candidate validation; restart running sensor and preserve stopped state",
+    "Root-private backups, preserved ownership/modes/ACLs and shared controller locking",
+    "Owned rollback and explicit recovery at durable interruption boundaries",
+    "Fixed helper permissions; no caller-supplied unit, executable or file paths",
+    "Visible explicit alert-checkpoint resync requirement; queued delivery state preserved"
+  ],
+  "limitations": [
+    "Restart/rollback integration tests use isolated filesystems and simulated service backends.",
+    "Actual installed Wi-Fi/Ethernet switching remains to be verified on hardware.",
+    "Existing alert forwarding checkpoints require explicit reviewed resync after source-interface changes.",
+    "Managed IDS restart retains Debian 13 x86-64 qualification gate; Kali distribution AF_PACKET path is separate.",
+    "Historical dev27 installed/load evidence has not been transferred to the new dev28 package.",
+    "Detection runs on request; it does not install a background connection-following daemon.",
+    "Fixed Internet route lookups do not describe every policy-routed flow or prove Internet reachability.",
+    "Multiple simultaneous capture interfaces and complex YAML editing remain outside the supported editor."
+  ],
+  "package": {
+    "architecture": "all",
+    "artifact": "meercata_2.0.0~dev28-3_all.deb",
+    "debian_version": "2.0.0~dev28-3",
+    "payload_directories": 12,
+    "payload_files": 181,
+    "project_version": "2.0.0.dev28",
+    "schema_version": 1,
+    "sha256": "49c3db27157641173c98411e3c7873d5782529cfacd3b779f507e4d07ac7b25a",
+    "size_bytes": 251496,
+    "status": "built-and-verified",
+    "verification": {
+      "active_configuration_included": false,
+      "architecture": "all",
+      "maintainer_scripts": 4,
+      "manifest_files": 181,
+      "package": "meercata",
+      "root_owned_archive_entries": true,
+      "version": "2.0.0~dev28-3"
+    }
+  },
+  "previous_immutable_artifacts_sha256": {
+    "dev27_revision2": "dd1fedcbbb4958be3ae76f5fc6b6478e51d6484f6de588646ab2d2975a897816",
+    "dev28_revision1": "a557b174bbb70d8a6f059dbb01314386590083bf985decb4f51c963fee57cd80",
+    "dev28_revision2": "eacaffd6dd4153d0733a23152620819c98e1837faff15d306cf0a8ee66d49486"
+  },
+  "privilege_policy": {
+    "interface_configuration": "root / meercata-operators only",
+    "monitoring_service_identity": "read-only health authorization retained",
+    "visudo_syntax": "passed"
+  },
+  "production_permission_qualification": {
+    "checks": [
+      "unchanged-selection-with-production-guards",
+      "stopped-switch-with-root-private-backups",
+      "running-switch-with-production-file-permissions",
+      "owned-rollback-through-sticky-data-parent",
+      "sticky-exception-is-scoped-and-other-permissions-stay-strict"
+    ],
+    "data_parent_mode": "0o1770",
+    "debian_version": "2.0.0~dev28-3",
+    "fixture_sha256": "77f3f1cd36f78b2e1a32bd5e23c791f70012a04764eb92bd98dad60d8cd97149",
+    "package_sha256": "49c3db27157641173c98411e3c7873d5782529cfacd3b779f507e4d07ac7b25a",
+    "production_guard_enabled": true,
+    "runtime_backend": "simulated; no host services",
+    "status": "production-interface-permissions-qualified",
+    "transactions": 4,
+    "uid": 0
+  },
+  "project_version": "2.0.0.dev28",
+  "readiness_estimate": {
+    "ids_engineering_complete_percent": [
+      85,
+      90
+    ],
+    "method": "Rough prior estimate retained; interface usability does not close sustained delivery, hardware, soak or release gates.",
+    "remaining_percent": [
+      10,
+      15
+    ]
+  },
+  "real_engine_validation": "ids-interface-engine-dev28.json",
+  "regression": {
+    "failed": 0,
+    "frozen_v1_manifest_files_unchanged": 20,
+    "passed": 830,
+    "skipped": 0
+  },
+  "runtime_connection_detection": {
+    "evidence": "ids-os-connection-dev28-rev2.json",
+    "result": {
+      "interface": "wlan0",
+      "reason": "OS route lookups select wlan0.",
+      "routes": [
+        {
+          "family": "ipv4",
+          "interface": "wlan0",
+          "status": "route"
+        },
+        {
+          "family": "ipv6",
+          "interface": "wlan0",
+          "status": "route"
+        }
+      ],
+      "schema_version": 1,
+      "status": "detected",
+      "target": {
+        "ifindex": 3,
+        "kind": "wifi",
+        "name": "wlan0",
+        "state": "up"
+      },
+      "uid": 1000
+    }
+  },
+  "schema_version": 1,
+  "scope": "Fix production backup parent permission refusal; preserve strict config/private ownership guards",
+  "source_sha256": {
+    "IDS-INTERFACE.md": "9b085e18bdf1eb87da60f91dbfa332bcdec50c79a4bfa3d739d42b96f08842a0",
+    "meercata/debian_package.py": "6c89122a4c082a9d5da0d772531754921c6bed0a848d772d973dbf8f312696b3",
+    "meercata/menu.py": "0c7cdb1f09a6560bfaa2a4f1b55558c80aa25e23c6b3d42b8bf6dc970634b6cb",
+    "meercata/privileged_interface.py": "bbe11078fba482f5d69d2f7e6c956220a91eb85ec09db984d527542b89a80747",
+    "packaging/tmpfiles.d/meercata.conf": "9d55bdcdeabfc43e464d1217455a3b5465caaa6467dbbd0bb84b7c29d5929c66",
+    "tests/test_interface_production_permissions.py": "4624b5512da1243cf01e666952596df1b0ac06d67b28940b1bc77fea535396a7",
+    "tests/test_menu.py": "7ade429f7c8033db593e9c75f298f7e31e6bd10740b2c469e0968a49786998f6",
+    "tools/qualify_ids_interface_namespace.py": "77f3f1cd36f78b2e1a32bd5e23c791f70012a04764eb92bd98dad60d8cd97149"
+  }
+}

@@ -43,6 +43,8 @@ def test_builder_stages_and_verifies_complete_deterministic_image(
     assert manifest["package"] == "meercata"
     assert manifest["ownership"] == {"user": "root", "group": "root"}
     assert "/usr/bin/meercata" in paths
+    assert "/usr/lib/meercata/bin/meercata-ids-engine" in paths
+    assert "/usr/lib/systemd/system/meercata-suricata-ids.service" in paths
     assert "/usr/lib/meercata/python/meercata/menu.py" in paths
     assert "/usr/lib/meercata/bin/meercata-helper" in paths
     assert "/usr/lib/meercata/bin/meercata-ruleops-vm-qualifier" in paths
@@ -89,6 +91,7 @@ def test_builder_stages_and_verifies_complete_deterministic_image(
     assert "/usr/lib/systemd/system/meercata-ips-guard.service" in paths
     assert "/usr/lib/systemd/system/meercata-ips.target" in paths
     assert "/usr/share/meercata/schemas/health-v1.schema.json" in paths
+    assert "/usr/share/meercata/schemas/alerts-v1.schema.json" in paths
     assert "/usr/share/meercata/schemas/monitor-v1.schema.json" in paths
     assert "/usr/share/meercata/schemas/monitor-delivery-v1.schema.json" in paths
     assert "/usr/share/meercata/schemas/monitor-delivery-qualification-v1.schema.json" in paths

@@ -1,0 +1,164 @@
+{
+  "explanation": "After a prior timer firing, stopping the timer and collecting/resetting the oneshot can leave reactivation with an infinite next deadline in the same boot. No manual worker start crossed the failing timer observation boundary.",
+  "failed_gate": {
+    "checks": [
+      {
+        "check_id": "platform.package",
+        "details": {
+          "package": {
+            "payload_files": 177,
+            "sha256": "a4ed869c18702cf61d089981ecd71a8803ba866c2537a404bc56a3cfd85c7ff2",
+            "version": "2.0.0~dev27-1",
+            "versions": {
+              "logrotate": "3.22.0-1",
+              "meercata": "2.0.0~dev27-1",
+              "nftables": "1.1.3-1",
+              "suricata": "1:8.0.8-1~bpo13+2",
+              "suricata-update": "1.3.8-1~bpo13+1",
+              "systemd": "257.13-1~deb13u1"
+            }
+          },
+          "platform": {
+            "architecture": "x86_64",
+            "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+            "kernel": "6.12.117+deb13-cloud-amd64",
+            "os_id": "debian",
+            "pid1": "systemd",
+            "python": "3.13.5",
+            "version_id": "13",
+            "virtualization": "kvm"
+          }
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.permissions",
+        "details": {
+          "credential_mode": "0640",
+          "credentials_not_writable": true,
+          "operator_secret_read_denied": true,
+          "private_directory_mode": "0700",
+          "privileged_mutation_denied": true,
+          "service_user": "meercata"
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.stock-service",
+        "details": {
+          "initialized_at_eof": true,
+          "sandboxed_unit": true,
+          "service_user_uid": 986
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.real-detections",
+        "details": {
+          "metadata_only": true,
+          "p1_p2_delivered": 2,
+          "p3_p4_filtered": true,
+          "real_p1_p4_sensor_alerts": true,
+          "verified_https": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.restart",
+        "details": {
+          "cursor_preserved": true,
+          "no_replay": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.acknowledgement-loss",
+        "details": {
+          "collector_deduplicated": true,
+          "stable_id_retry": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.worker-kill",
+        "details": {
+          "pending_preserved": true,
+          "real_sigkill": true,
+          "restarted_without_duplicate_acceptance": true,
+          "worker_uid": 986
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.outage",
+        "details": {
+          "backoff_honored": true,
+          "durable_retry": true,
+          "worker_recovered": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.credentials",
+        "details": {
+          "dead_letter_preserved": true,
+          "explicit_retry_same_identity": true,
+          "retired_token_rejected": true,
+          "rotated_token_reread": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.ca-rotation",
+        "details": {
+          "rotated_ca_reread": true,
+          "untrusted_ca_blocked_before_http": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.eve-rotation",
+        "details": {
+          "old_and_new_inode_drained": true,
+          "same_sensor_pid": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.receipt-retention",
+        "details": {
+          "checkpoint_unchanged_by_rotation": true,
+          "compressed_generations": 11,
+          "forced_rotations": 14,
+          "private_ownership": true,
+          "retained_generations": 12,
+          "writer_resumed": true
+        },
+        "status": "passed"
+      },
+      {
+        "check_id": "alert-delivery.disk-full",
+        "details": {
+          "guest_log_tmpfs_bytes": 65536,
+          "pending_preserved": true,
+          "resumed_after_unmount": true,
+          "sequence_preserved": true
+        },
+        "status": "passed"
+      }
+    ],
+    "error": "RuntimeError: timed out waiting for the installed observation",
+    "schema_version": 1,
+    "status": "failed"
+  },
+  "observation": {
+    "boot_id": "b9441834-ea12-4044-b773-852561422bf8",
+    "collected_worker": "Result=success\nActiveState=inactive\nActiveEnterTimestampMonotonic=0\nInactiveEnterTimestampMonotonic=0\n",
+    "package_sha256": "a4ed869c18702cf61d089981ecd71a8803ba866c2537a404bc56a3cfd85c7ff2",
+    "package_version": "2.0.0~dev27-1",
+    "qualifier_sha256": "cd4e04ab567a39b1effe2a120b0235c9d648553053bc14d45d0a21de6acf3a82",
+    "reenabled_timer": "NextElapseUSecMonotonic=infinity\nLastTriggerUSecMonotonic=0\nActiveState=active\n"
+  },
+  "schema_version": 1,
+  "status": "scheduling-defect-reproduced"
+}

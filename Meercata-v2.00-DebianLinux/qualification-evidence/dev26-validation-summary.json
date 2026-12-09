@@ -1,0 +1,86 @@
+{
+  "byte_identical_builds": 2,
+  "cleanup": {
+    "guest_services_disabled_and_inactive": true,
+    "host_vm_and_seed_stopped": true,
+    "package_removed_with_state_preserved": true,
+    "temporary_images_and_ssh_key_removed": true
+  },
+  "date": "2026-12-08",
+  "debian_version": "2.0.0~dev26-1",
+  "evidence": "ids-lifecycle-vm-dev26.json",
+  "guest": {
+    "machine": "q35,accel=kvm,smm=off",
+    "memory_mib": 2048,
+    "network": "QEMU user network; host SSH and seed bind only 127.0.0.1",
+    "operator": "idsoperator",
+    "operator_authorization": "meercata-operators; no unrestricted sudo",
+    "operator_uid": 1001,
+    "overlay_gib": 8,
+    "vcpus": 2
+  },
+  "installed_vm_checks": 19,
+  "limitations": [
+    "Synthetic ICMP/four local rules only; target hardware capacity, full ruleset and soak remain open.",
+    "Independent fault cases reset service start accounting as fixture administration; the public IDS API never resets start limits.",
+    "The fixture administrator enables the unit only for the reboot test; ordinary start/stop preserve boot enablement.",
+    "External collector notifications, public IPS activation, live rule promotion and release rollout were not qualified."
+  ],
+  "next_milestone": "Deployment collector/operator notification integration, then full-ruleset hardware/load and soak qualification",
+  "package": {
+    "artifact": "meercata_2.0.0~dev26-1_all.deb",
+    "payload_files": 170,
+    "sha256": "9c1d30cae685b22fa0d184c61c294a4ae9b3594295140b04ac6e1c6e89829ae9",
+    "size_bytes": 226112
+  },
+  "package_removal": {
+    "ids_state_config_rules_and_suricata_preserved": true,
+    "logs_present_after_removal": true,
+    "preserved_file_hashes": 71,
+    "unit_and_authorization_removed": true
+  },
+  "platform": {
+    "architecture": "x86_64",
+    "cloud_image_sha512": "37cb32b320820417eb04b335afcf489bfb4cecce4a957190d09cb2bffbe02b56a1cadd62d78c6ead92aa7839d5ea65e4260f994bbb4b54490df59fdf11ee1d97",
+    "kernel": "6.12.117+deb13-cloud-amd64",
+    "os_id": "debian",
+    "pid1": "systemd",
+    "python": "3.13.5",
+    "version_id": "13",
+    "virtualization": "kvm"
+  },
+  "project_version": "2.0.0.dev26",
+  "readiness_estimate": {
+    "ids_engineering_complete_percent": [
+      80,
+      85
+    ],
+    "method": "Engineering estimate; the roadmap does not define weighted percentage scoring.",
+    "remaining_percent": [
+      15,
+      20
+    ]
+  },
+  "regression": {
+    "frozen_v1_manifest_files_unchanged": 20,
+    "v2_failed": 0,
+    "v2_passed": 649,
+    "v2_skipped": 0
+  },
+  "remaining_gates": [
+    "Real collector/operator notification integration and outage recovery",
+    "Full-ruleset target-hardware traffic capacity and loss thresholds",
+    "24\u201372-hour soak, sustained storage pressure and operational recovery",
+    "Release signing, rollback/rollout qualification; public IPS activation and rule promotion remain gated"
+  ],
+  "runtime_source_files_matching_qualified_artifact": 61,
+  "schema_version": 1,
+  "scope": "Controlled passive IDS start/stop, root-private transactions and recovery",
+  "setup_notes": [
+    "Development candidates were iterated inside one disposable guest. The final nineteen-check gate is bound to the recorded immutable package digest.",
+    "Systemd can garbage-collect metadata for stopped disabled units; quiescent-state comparisons and fixture reset handling were corrected.",
+    "Root startup now validates log/PID directory and file trust, in addition to fixed configuration/rules/code.",
+    "A temporary firewall table is cleared naturally by reboot. The qualifier cleanup accepts its absence; the final reboot stage was repeated after this harness correction."
+  ],
+  "staged_checks": 6
+}

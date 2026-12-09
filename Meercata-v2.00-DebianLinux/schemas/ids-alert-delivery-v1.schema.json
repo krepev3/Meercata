@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meercata.local/schemas/ids-alert-delivery-v1.schema.json",
+  "title": "Meercata IDS detection event v1 (HTTPS envelope event member)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event",
+    "sequence",
+    "generated_utc",
+    "interface",
+    "alert",
+    "source"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "event": {
+      "const": "ids-alert"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generated_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "interface": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,15}$"
+    },
+    "alert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signature_id",
+        "severity",
+        "signature",
+        "category",
+        "action",
+        "timestamp",
+        "proto",
+        "src_ip",
+        "dest_ip",
+        "src_port",
+        "dest_port"
+      ],
+      "properties": {
+        "signature_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "severity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 241
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 129
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 33
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65
+        },
+        "proto": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17
+        },
+        "src_ip": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 45
+            }
+          ]
+        },
+        "dest_ip": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 45
+            }
+          ]
+        },
+        "src_port": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            }
+          ]
+        },
+        "dest_port": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            }
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "forwarder_id",
+        "device",
+        "inode",
+        "offset",
+        "line_sha256"
+      ],
+      "properties": {
+        "forwarder_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "device": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inode": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

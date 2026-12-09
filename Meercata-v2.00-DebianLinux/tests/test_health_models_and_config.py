@@ -166,6 +166,18 @@ def test_load_health_config_rejects_path_outside_managed_root(tmp_path: Path) ->
         load_health_config(paths)
 
 
+def test_health_config_preserves_eve_name_for_reader_symlink_and_rotation_checks(tmp_path: Path) -> None:
+    paths = MeercataPaths.isolated(tmp_path)
+    paths.suricata_log_dir.mkdir(parents=True)
+    target = paths.suricata_log_dir / "retired.json"
+    target.touch()
+    original = paths.suricata_log_dir / "eve.json"
+    original.symlink_to(target)
+    write_config(paths, valid_config(paths))
+
+    assert load_health_config(paths).eve_path == original
+
+
 def test_load_health_config_rejects_symlink_file(tmp_path: Path) -> None:
     paths = MeercataPaths.isolated(tmp_path)
     paths.config_dir.mkdir(parents=True)

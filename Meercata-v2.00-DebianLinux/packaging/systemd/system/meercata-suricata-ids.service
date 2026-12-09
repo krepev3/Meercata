@@ -1,0 +1,40 @@
+[Unit]
+Description=Meercata managed passive Suricata IDS
+Documentation=file:/usr/share/doc/meercata/IDS-LIFECYCLE.md
+Conflicts=suricata.service meercata-ips.target meercata-suricata-ips.service
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStartPre=/usr/lib/meercata/bin/meercata-ids-engine test
+ExecStart=/usr/lib/meercata/bin/meercata-ids-engine run
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=90s
+TimeoutStopSec=60s
+OOMPolicy=stop
+KillMode=mixed
+UMask=0027
+RuntimeDirectory=suricata
+RuntimeDirectoryMode=0750
+LimitNOFILE=65536
+TasksMax=4096
+PrivateTmp=true
+ProtectHome=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

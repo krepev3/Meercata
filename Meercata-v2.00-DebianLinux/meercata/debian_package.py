@@ -21,7 +21,7 @@ from meercata.package_builder import ProductionPackageBuilder
 
 DPKG_DEB = "/usr/bin/dpkg-deb"
 SOURCE_DATE_EPOCH = 1786579200
-DEFAULT_DEBIAN_REVISION = 2
+DEFAULT_DEBIAN_REVISION = 3
 MAX_DEB_BYTES = 128 * 1024 * 1024
 _PROJECT_VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)\.dev([0-9]+)\Z")
 _CONTROL_FIELDS = {
@@ -337,6 +337,8 @@ def _verify_control(fields: Mapping[str, str], expected_version: str) -> None:
         or fields["Section"] != "admin"
         or "suricata (>= 8.0)" not in fields["Depends"]
         or "suricata-update (>= 1.3.8)" not in fields["Depends"]
+        or "python3-yaml (>= 6)" not in fields["Depends"]
+        or "iproute2" not in {part.strip() for part in fields["Depends"].split(",")}
         or not fields["Installed-Size"].isdigit()
     ):
         raise PackagingError("Debian control identity or dependency policy is invalid")

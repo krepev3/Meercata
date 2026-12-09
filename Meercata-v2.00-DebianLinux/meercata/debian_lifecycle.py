@@ -59,6 +59,9 @@ def prerm_remove() -> dict[str, Any]:
     _require_root()
     stopped = False
     if Path("/run/systemd/system").is_dir():
+        _run("package.ids-disable", ("/usr/bin/systemctl", "disable", "--now", "meercata-suricata-ids.service"))
+        _run("package.alert-delivery-disable", ("/usr/bin/systemctl", "disable", "--now", "meercata-alert-delivery.timer"))
+        _run("package.alert-delivery-stop", ("/usr/bin/systemctl", "stop", "meercata-alert-delivery.service"))
         _run(
             "package.ips-disable",
             (

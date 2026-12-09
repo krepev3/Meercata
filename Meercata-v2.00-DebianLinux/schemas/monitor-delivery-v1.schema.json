@@ -17,21 +17,230 @@
         "event"
       ],
       "properties": {
-        "schema_version": { "const": 1 },
-        "event_id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "sequence": { "type": "integer", "minimum": 1 },
-        "created_utc": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "attempts": { "type": "integer", "minimum": 0, "maximum": 20 },
-        "next_attempt_epoch": { "type": "integer", "minimum": 0 },
+        "schema_version": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "created_utc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "next_attempt_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
         "last_error": {
           "oneOf": [
-            { "type": "null" },
-            { "type": "string", "pattern": "^[a-z0-9.-]{1,64}$" }
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9.-]{1,64}$"
+            }
           ]
         },
         "event": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "schema_version",
+                "event",
+                "sequence",
+                "reason",
+                "current",
+                "state_after"
+              ]
+            },
+            {
+              "$ref": "#/$defs/idsAlert"
+            }
+          ]
+        }
+      }
+    },
+    "idsAlert": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://meercata.local/schemas/ids-alert-delivery-v1.schema.json",
+      "title": "Meercata IDS detection event v1 (HTTPS envelope event member)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event",
+        "sequence",
+        "generated_utc",
+        "interface",
+        "alert",
+        "source"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "event": {
+          "const": "ids-alert"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "generated_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "interface": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,15}$"
+        },
+        "alert": {
           "type": "object",
-          "required": ["schema_version", "event", "sequence", "reason", "current", "state_after"]
+          "additionalProperties": false,
+          "required": [
+            "signature_id",
+            "severity",
+            "signature",
+            "category",
+            "action",
+            "timestamp",
+            "proto",
+            "src_ip",
+            "dest_ip",
+            "src_port",
+            "dest_port"
+          ],
+          "properties": {
+            "signature_id": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "severity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "signature": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 241
+            },
+            "category": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 129
+            },
+            "action": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 33
+            },
+            "timestamp": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 65
+            },
+            "proto": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 17
+            },
+            "src_ip": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 45
+                }
+              ]
+            },
+            "dest_ip": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 45
+                }
+              ]
+            },
+            "src_port": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              ]
+            },
+            "dest_port": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              ]
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "forwarder_id",
+            "device",
+            "inode",
+            "offset",
+            "line_sha256"
+          ],
+          "properties": {
+            "forwarder_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "device": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inode": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
         }
       }
     }
@@ -51,14 +260,42 @@
         "pending"
       ],
       "properties": {
-        "schema_version": { "const": 1 },
-        "generated_utc": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "status": { "const": "delivery-complete" },
-        "attempted": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "delivered": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "retried": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "dead_lettered": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "pending": { "type": "integer", "minimum": 0, "maximum": 1000 }
+        "schema_version": {
+          "const": 1
+        },
+        "generated_utc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "status": {
+          "const": "delivery-complete"
+        },
+        "attempted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "delivered": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "retried": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "dead_lettered": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
       }
     },
     {
@@ -73,15 +310,37 @@
         "next_attempt_utc"
       ],
       "properties": {
-        "schema_version": { "const": 1 },
-        "status": { "const": "delivery-status" },
-        "pending": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "dead_letters": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "receipts": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "schema_version": {
+          "const": 1
+        },
+        "status": {
+          "const": "delivery-status"
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "dead_letters": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "receipts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
         "next_attempt_utc": {
           "oneOf": [
-            { "type": "null" },
-            { "type": "string", "minLength": 1, "maxLength": 64 }
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
           ]
         }
       }
@@ -103,27 +362,85 @@
         "thresholds"
       ],
       "properties": {
-        "schema_version": { "const": 1 },
-        "generated_utc": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "status": { "enum": ["healthy", "degraded", "critical", "unknown"] },
-        "exit_code": { "enum": [0, 1, 2, 3] },
-        "pending": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "due_pending": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "retrying": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "dead_letters": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "schema_version": {
+          "const": 1
+        },
+        "generated_utc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "critical",
+            "unknown"
+          ]
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "due_pending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "retrying": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "dead_letters": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
         "oldest_pending_age_seconds": {
-          "oneOf": [{ "type": "null" }, { "type": "integer" }]
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer"
+            }
+          ]
         },
         "last_receipt": {
           "oneOf": [
-            { "type": "null" },
+            {
+              "type": "null"
+            },
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["status", "generated_utc"],
+              "required": [
+                "status",
+                "generated_utc"
+              ],
               "properties": {
-                "status": { "enum": ["delivered", "dead-letter"] },
-                "generated_utc": { "type": "string", "minLength": 1, "maxLength": 64 }
+                "status": {
+                  "enum": [
+                    "delivered",
+                    "dead-letter",
+                    "requeued"
+                  ]
+                },
+                "generated_utc": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
               }
             }
           ]
@@ -138,10 +455,18 @@
             "age_critical_seconds"
           ],
           "properties": {
-            "pending_warning": { "const": 100 },
-            "pending_critical": { "const": 500 },
-            "age_warning_seconds": { "const": 300 },
-            "age_critical_seconds": { "const": 1800 }
+            "pending_warning": {
+              "const": 100
+            },
+            "pending_critical": {
+              "const": 500
+            },
+            "age_warning_seconds": {
+              "const": 300
+            },
+            "age_critical_seconds": {
+              "const": 1800
+            }
           }
         }
       }
@@ -149,7 +474,9 @@
     {
       "type": "array",
       "maxItems": 100,
-      "items": { "$ref": "#/$defs/envelope" }
+      "items": {
+        "$ref": "#/$defs/envelope"
+      }
     }
   ]
 }
