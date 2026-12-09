@@ -4,6 +4,31 @@ Meercata is a Python-based Suricata controller and monitoring project. It provid
 
 This repository contains two separate implementations: **Meercata v1.00 for Windows** and **Meercata v2.00 for Debian Linux**. Each version has its own source, requirements, documentation, and development status. Suricata performs packet inspection; Meercata provides the control and monitoring tools around it.
 
+## Download and install — Debian Linux v2.00
+
+**Development installer: `2.0.0~dev28-3`**
+
+[Download the `.deb` installer](https://raw.githubusercontent.com/krepev3/Meercata/fc2b875ed3f9d06960af18a316899b2ba2057db4/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev28-3_all.deb) · [Download its SHA256 checksum](https://raw.githubusercontent.com/krepev3/Meercata/fc2b875ed3f9d06960af18a316899b2ba2057db4/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev28-3_all.deb.sha256)
+
+Requires Python 3.11+, systemd, Suricata 8+, and suricata-update 1.3.8+.
+Debian 13 users need the supported Suricata packages described in the
+[dependency guide](Meercata-v2.00-DebianLinux/SURICATA-PACKAGES.md).
+
+Download both files into the same folder, open a terminal there, and run:
+
+```bash
+sha256sum -c meercata_2.0.0~dev28-3_all.deb.sha256
+sudo apt install ./meercata_2.0.0~dev28-3_all.deb
+meercata --version
+meercata
+```
+
+Continue only if the checksum reports `OK`. Installation opens no capture session;
+configure the sensor and operator permissions before using IDS controls. See the
+[native package guide](Meercata-v2.00-DebianLinux/NATIVE-DEBIAN.md) and
+[IDS service setup](Meercata-v2.00-DebianLinux/IDS-LIFECYCLE.md).
+This is a development build for controlled testing; production readiness remains gated.
+
 ## Versions at a glance
 
 | | Meercata v1.00 | Meercata v2.00 |
@@ -12,7 +37,7 @@ This repository contains two separate implementations: **Meercata v1.00 for Wind
 | Python | 3.10 or newer | 3.11 or newer |
 | Interface | Interactive terminal menu and CLI | Interactive terminal menu and CLI with JSON output |
 | Main scope | Passive IDS operation, live EVE monitoring, rules and YAML management | Transactional control, health monitoring, RuleOps, recovery, and Debian packaging |
-| Current status | Windows v1.00; validated deployment scope is passive IDS | Development version `2.0.0.dev24`, with subsequent terminal-menu additions; production readiness remains gated |
+| Current status | Windows v1.00; validated deployment scope is passive IDS | Development version `2.0.0.dev28`, Debian installer `2.0.0~dev28-3`; production readiness remains gated |
 | Source and guide | [Windows v1.00](Meercata-v1.00-Windows/) | [Debian Linux v2.00](Meercata-v2.00-DebianLinux/) |
 
 ## Repository layout
@@ -66,13 +91,15 @@ The validated Windows v1.00 setup is **passive IDS**: it detects and records tra
 
 ## Meercata v2.00 — Debian Linux
 
-Meercata v2.00 develops a transactional Suricata control plane for Debian Linux. The current package version is **`2.0.0.dev24`**. The source also includes terminal-menu additions made after the recorded dev24 qualification milestone.
+Meercata v2.00 develops a transactional Suricata control plane for Debian Linux. The current Python package version is **`2.0.0.dev28`**, distributed as Debian installer **`2.0.0~dev28-3`**.
 
 **Current status: development and controlled lab qualification. Production readiness remains gated.**
 
 ### Capabilities
 
 - Interactive terminal menu, CLI commands, and structured JSON output.
+- Managed passive IDS lifecycle and capture-interface selection using the detected OS connection.
+- Live and recent IDS alerts with priority filters, plus durable queued HTTPS alert delivery.
 - Health checks for Suricata, systemd readiness, interfaces, EVE freshness, resources, and supported nftables/NFQUEUE state.
 - Durable health-transition monitoring, scheduled-run freshness checks, and queued delivery over verified HTTPS with retries, receipts, and dead letters.
 - RuleOps candidate staging, differences, Suricata validation, and fixed PCAP regression checks.
@@ -96,9 +123,9 @@ The menu requires an interactive terminal. It can open without root privileges o
 
 ### Development boundaries
 
-Public IDS/IPS start/stop controls, direct YAML editing, and live rule promotion remain unavailable or gated. The original live EVE threat-alert viewer is also unavailable in the v2 menu; v2 monitoring currently records **health-transition events**.
+Managed passive IDS start/stop, live EVE threat-alert viewing, and transactional capture-interface selection are available. Public IPS activation, direct YAML editing, and live rule promotion remain gated.
 
-The dev24 records cover local HTTPS delivery and delivery-health qualification alongside earlier milestones. Remaining production gates include installed monitoring and retention under real systemd, deployment collector and credential validation, traffic/hardware capacity, endurance testing, and release operations. Later terminal-menu additions do not automatically extend the recorded dev24 results.
+The dev25–dev28 records extend earlier milestones with installed monitoring, IDS lifecycle and alert delivery, load checks, and capture-interface management. Remaining production gates include deployment collector and credential validation, representative traffic/hardware capacity, endurance testing, and release operations. Read each qualification report with its recorded version and limitations.
 
 ### Linux documentation
 
