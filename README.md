@@ -7,28 +7,30 @@ This repository contains two separate implementations: **Meercata v1.00 for Wind
 
 ## Download and install — Debian Linux v2.00
 
-**Development installer: `2.0.0~dev28-3`**
+**Development installer · `2.0.0~dev32-2`**
 
-[Download the `.deb` installer](https://raw.githubusercontent.com/krepev3/Meercata/fc2b875ed3f9d06960af18a316899b2ba2057db4/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev28-3_all.deb) · [Download its SHA256 checksum](https://raw.githubusercontent.com/krepev3/Meercata/fc2b875ed3f9d06960af18a316899b2ba2057db4/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev28-3_all.deb.sha256)
+[Download the `.deb` installer](https://raw.githubusercontent.com/krepev3/Meercata/1c064142a59037367c5160fee42a4e21006b40e6/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev32-2_all.deb) · [Download its SHA-256 checksum](https://raw.githubusercontent.com/krepev3/Meercata/1c064142a59037367c5160fee42a4e21006b40e6/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev32-2_all.deb.sha256)
 
 Requires Python 3.11+, systemd, Suricata 8+, and suricata-update 1.3.8+.
 Debian 13 users need the supported Suricata packages described in the
 [dependency guide](Meercata-v2.00-DebianLinux/SURICATA-PACKAGES.md).
 
-Download both files into the same folder, open a terminal there, and run:
+Download both files into the same folder. Open a terminal there and verify the checksum before installing.
 
 ```bash
-sha256sum -c meercata_2.0.0~dev28-3_all.deb.sha256
-sudo apt install ./meercata_2.0.0~dev28-3_all.deb
+sha256sum -c meercata_2.0.0~dev32-2_all.deb.sha256 &&
+  sudo apt install ./meercata_2.0.0~dev32-2_all.deb
 meercata --version
 meercata
 ```
 
-Continue only if the checksum reports `OK`. Installation opens no capture session;
-configure the sensor and operator permissions before using IDS controls. See the
+The installer runs only if the checksum reports `OK`. A fresh installation leaves capture stopped.
+Configure the sensor and operator permissions before using IDS controls. See the
 [native package guide](Meercata-v2.00-DebianLinux/NATIVE-DEBIAN.md) and
 [IDS service setup](Meercata-v2.00-DebianLinux/IDS-LIFECYCLE.md).
-This is a development build for controlled testing; production readiness remains gated.
+This development build is intended for controlled testing. The optional
+`meercata --update` command requires a separately configured private APT
+channel. Use the download links above for this public build.
 
 ## Versions at a glance
 
@@ -38,7 +40,7 @@ This is a development build for controlled testing; production readiness remains
 | Python | 3.10 or newer | 3.11 or newer |
 | Interface | Interactive terminal menu and CLI | Interactive terminal menu and CLI with JSON output |
 | Main scope | Passive IDS operation, live EVE monitoring, rules and YAML management | Transactional control, health monitoring, RuleOps, recovery, and Debian packaging |
-| Current status | Windows v1.00; validated deployment scope is passive IDS | Development version `2.0.0.dev28`, Debian installer `2.0.0~dev28-3`; production readiness remains gated |
+| Current status | Windows v1.00; validated deployment scope is passive IDS | Development version `2.0.0.dev32`, Debian installer `2.0.0~dev32-2` for controlled testing |
 | Source and guide | [Windows v1.00](Meercata-v1.00-Windows/) | [Debian Linux v2.00](Meercata-v2.00-DebianLinux/) |
 
 ## Repository layout
@@ -92,7 +94,7 @@ The validated Windows v1.00 setup is **passive IDS**: it detects and records tra
 
 ## Meercata v2.00 — Debian Linux
 
-Meercata v2.00 develops a transactional Suricata control plane for Debian Linux. The current Python package version is **`2.0.0.dev28`**, distributed as Debian installer **`2.0.0~dev28-3`**.
+Meercata v2.00 develops a transactional Suricata control plane for Debian Linux. The current Python package version is **`2.0.0.dev32`**, distributed as Debian installer **`2.0.0~dev32-2`**.
 
 **Current status: development and controlled lab qualification. Production readiness remains gated.**
 
@@ -101,11 +103,23 @@ Meercata v2.00 develops a transactional Suricata control plane for Debian Linux.
 - Interactive terminal menu, CLI commands, and structured JSON output.
 - Managed passive IDS lifecycle and capture-interface selection using the detected OS connection.
 - Live and recent IDS alerts with priority filters, plus durable queued HTTPS alert delivery.
+- Optional SEC//OPS Honeypot integration with sensor-generated API keys, a connection test and forwarding controls.
+- Read-only route monitoring and optional capture recovery after network interruptions.
 - Health checks for Suricata, systemd readiness, interfaces, EVE freshness, resources, and supported nftables/NFQUEUE state.
 - Durable health-transition monitoring, scheduled-run freshness checks, and queued delivery over verified HTTPS with retries, receipts, and dead letters.
 - RuleOps candidate staging, differences, Suricata validation, and fixed PCAP regression checks.
 - Transaction records, audit logging, rollback/recovery foundations, and restricted privileged operations.
 - Native Debian packaging, systemd integration, and dedicated qualification tools.
+
+### Forward alerts to SEC//OPS
+
+A compatible SEC//OPS receiver is deployed separately. In the Meercata
+terminal menu, open **2 → 9** for IDS alert delivery. Use **5** for API
+pairing, **6** to pause automatic forwarding, **7** to verify the receiver
+and resume, or **8** to inspect the last delivery. Pausing forwarding
+keeps Suricata capturing. Review [sensor pairing](Meercata-v2.00-DebianLinux/SECOPS-HONEYPOT-CONNECTOR.md)
+and [queue recovery](Meercata-v2.00-DebianLinux/IDS-ALERT-DELIVERY.md#pause-and-resume-automatic-forwarding)
+before replacing an existing registration.
 
 ### Requirements and source quick start
 
