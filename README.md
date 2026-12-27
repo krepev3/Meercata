@@ -40,6 +40,8 @@ This is a development build for controlled testing; production readiness remains
 | Current status | Windows v1.00; validated deployment scope is passive IDS | Development version `2.0.0.dev28`, Debian installer `2.0.0~dev28-3`; production readiness remains gated |
 | Source and guide | [Windows v1.00](Meercata-v1.00-Windows/) | [Debian Linux v2.00](Meercata-v2.00-DebianLinux/) |
 
+[![Listed on ValtersIT IT Projects](https://www.valtersit.com/it-projects/badge.svg)](https://www.valtersit.com/it-projects/)
+
 ## Repository layout
 
 ```text
