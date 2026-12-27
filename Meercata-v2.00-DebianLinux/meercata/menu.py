@@ -49,6 +49,9 @@ class _Output:
         self.stream.write(_plain(value))
         return len(value)
 
+    def isatty(self) -> bool:
+        return self.stream.isatty()
+
     def flush(self) -> None:
         self.stream.flush()
 
@@ -119,9 +122,12 @@ class TerminalMenu:
         self._print("  Development build: managed IDS controls available; IPS and live rule promotion gated.")
         self._print(f"\n-- {title} --\n")
 
-    def _menu(self, title: str, items: Sequence[tuple[str, Action]], *, root: bool = False) -> None:
+    def _menu(self, title: str, items: Sequence[tuple[str, Action]], *, root: bool = False,
+              summary: Callable[[], str] | None = None) -> None:
         while True:
             self._header(title)
+            if summary:
+                self._print(summary() + "\n")
             for number, (label, _) in enumerate(items, 1):
                 self._print(f"{number}) {label}")
             self._print("0) Quit" if root else "0) Back")
@@ -223,6 +229,7 @@ class TerminalMenu:
             ("Recent IDS transactions", self._command("ids", "transactions", "--json", pretty=True)),
             ("Recover interrupted IDS transaction", lambda: self._perform(self._recover_ids)),
             ("Configure capture interface / detect OS connection", lambda: self._perform(self._configure_interface)),
+            ("Watch OS connection changes (read-only, Ctrl+C to stop)", self._command("ids", "watch-interface")),
         ))
 
     def _json_command(self, argv: Sequence[str]) -> dict:
@@ -338,13 +345,47 @@ class TerminalMenu:
         ))
 
     def _alert_delivery(self) -> None:
+        from meercata.forwarding import menu_summary
+
         self._menu("IDS alert delivery", (
             ("Checkpoint / queue status", self._command("alert-delivery", "status", "--json", pretty=True)),
             ("Delivery health", self._command("alert-delivery", "health", "--json", pretty=True)),
             ("Undeliverable alerts", self._command("alert-delivery", "dead-letters", "--json", pretty=True)),
             ("Collect and deliver alerts now", self._command("alert-delivery", "run", "--json", pretty=True,
-                confirmation="Collect new IDS alerts and send due alerts to the configured HTTPS collector?")),
-        ))
+                confirmation="Send due IDS alerts now, even if automatic forwarding is paused?")),
+            ("API connection / endpoint hostname / pair sensor", self._api_connection),
+            ("Pause automatic forwarding (root)", self._command("alert-delivery", "pause")),
+            ("Resume automatic forwarding (root)", self._command("alert-delivery", "resume")),
+            ("Forwarding status / last worker result", self._command("alert-delivery", "forwarding-status")),
+        ), summary=lambda: menu_summary(self.paths))
+
+    def _api_connection(self) -> None:
+        def manage():
+            if os.geteuid() != 0:
+                self._print("Use a root terminal to pair, test or reveal an API key.")
+                self._execute(("alert-delivery", "connection"))
+                return
+            self._print("SEC//OPS API management")
+            self._print("To pause or resume alert forwarding, go back and choose 6 or 7.")
+            self._print("1) View connection and endpoint (default)")
+            self._print("2) Generate a key and pair with SEC//OPS")
+            self._print("3) Show the active API key")
+            self._print("4) Configure a new HTTPS endpoint and pair")
+            self._print("5) Test the active connection without sending an alert")
+            self._print("6) Resume pairing with the pending key")
+            self._print("0) Back")
+            choice = self._read("Show the API key alongside endpoint details? Type y or choose 0–6 [1]  ").lower()
+            actions = {"2": "generate", "4": "configure", "5": "test", "6": "resume"}
+            if choice in actions:
+                self._execute(("alert-delivery", "pair", actions[choice]))
+            elif choice in {"", "1", "n", "no"}:
+                self._execute(("alert-delivery", "connection"))
+            elif choice in {"y", "yes"} or (choice == "3" and self._read(
+                    "Reveal the current API key on this terminal? [y/N] ").lower() in {"y", "yes"}):
+                self._execute(("alert-delivery", "connection", "--show-token"))
+            elif choice not in {"0", "3"}:
+                self._print("Invalid selection.")
+        self._perform(manage)
 
     def _rules(self) -> None:
         self._menu("Rules / YAML", (

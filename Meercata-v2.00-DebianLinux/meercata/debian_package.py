@@ -21,7 +21,7 @@ from meercata.package_builder import ProductionPackageBuilder
 
 DPKG_DEB = "/usr/bin/dpkg-deb"
 SOURCE_DATE_EPOCH = 1786579200
-DEFAULT_DEBIAN_REVISION = 3
+DEFAULT_DEBIAN_REVISION = 2
 MAX_DEB_BYTES = 128 * 1024 * 1024
 _PROJECT_VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)\.dev([0-9]+)\Z")
 _CONTROL_FIELDS = {

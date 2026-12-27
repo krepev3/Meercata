@@ -14,6 +14,10 @@ mode 0640 under `/etc/meercata/credentials`. Use `ca_file` for a private CA, or
 omit it to use the system trust store. The same collector can receive both
 health transitions and IDS detections; it must route on `event.event`.
 
+For SEC//OPS, use the full HTTPS events URL for your receiver. See the
+[connector guide](SECOPS-HONEYPOT-CONNECTOR.md) for sensor registration
+and connectivity checks. The IDS and health schedules are independent.
+
 ```toml
 [alert_forwarding]
 max_priority = 2
@@ -38,6 +42,29 @@ idempotency is required. Separate packets with identical signatures remain
 separate detections.
 
 ## Operation
+
+Inspect the configured API connection without opening private credentials or
+queue state:
+
+```text
+meercata alert-delivery connection
+meercata alert-delivery connection --json
+```
+
+The view shows the endpoint URL, API hostname, port/path, local Meercata hostname,
+bearer-authentication method and token/CA file references. The token remains
+hidden and is not read in the normal view. An explicit root-only reveal is available:
+
+```text
+meercata alert-delivery connection --show-token
+```
+
+In **2 → 9 → 5**, root can answer **y** to show the API key alongside the URL and
+hostname. The default answer keeps it hidden; ordinary users cannot reveal it.
+The reveal uses the same bounded credential reader and permission/format checks
+as HTTPS delivery. Configuration details do not establish
+live reachability; delivery health and receipts remain the delivery checks.
+The terminal menu exposes the same view under **2 → 9 → 5**.
 
 After installation and sensor/collector configuration, run the following as the
 service account through an administrator's normal account-switching mechanism:
@@ -70,6 +97,48 @@ budget and allows an in-flight request its configured timeout. Token and CA
 files are reread on each delivery run. Package removal stops the timer/worker
 and preserves state, receipts and configuration.
 
+## Pause and resume automatic forwarding
+
+Choose **Threat Monitoring / health events → IDS alert delivery** (**2 → 9**).
+The header reads the timer and last worker result from systemd. The worker is
+normally idle between runs. An active schedule alone does not prove delivery.
+
+| Menu | Command | Effect |
+| --- | --- | --- |
+| 2 → 9 → 6 | `meercata alert-delivery pause` | Stop scheduling and wait for an in-flight delivery to finish. |
+| 2 → 9 → 7 | `meercata alert-delivery resume` | Verify the destination and run the service once before starting the timer. |
+| 2 → 9 → 8 | `meercata alert-delivery forwarding-status` | Inspect the schedule, boot setting, worker result, timestamps and last available batch counts. |
+
+Use a root terminal for changes. Enter cancels the prompt. For automation,
+`--yes` confirms a change and `--json` requests machine-readable output.
+Changing state with `--json` requires `--yes`. Repeating an already completed
+action leaves the schedule unchanged and sends no additional alerts.
+
+Before removing a SEC//OPS registration, pause and confirm the worker is
+idle. Capture continues and unread detections remain in EVE. Manual delivery
+is still possible. Resume before unread logs rotate beyond the retained
+generation. These commands preserve boot enablement, so an enabled timer
+will start again at the next boot.
+
+Pair the new sensor under **2 → 9 → 5 → 2** and activate it in SEC//OPS.
+Finish an interrupted pairing under **2 → 9 → 5 → 6**. On resume, check
+the verified sensor ID, host and interface before confirming. SEC//OPS
+receives queued and unread alerts under the active registration. For a
+custom HTTPS endpoint without the SEC//OPS pairing route, the prompt
+identifies the untested receiver. Resume runs the worker as `meercata`.
+
+The worker returns the worse of collection and queue health. For example,
+60 of 60 deliveries can succeed while an old dead letter still causes exit
+code 2. If the journal is readable, the menu shows the counts from that
+specific worker invocation. Use **2 → 9 → 2** for current queue health.
+
+Resume allows a degraded or critical queue to drain when the new worker
+collected successfully and delivered every attempted alert. A verified
+SEC//OPS connection with only historical dead letters can also resume.
+New rejections, retries, a source error or an unexplained failed run leave
+the timer stopped for review. Dead letters require a separate explicit
+retry. Resume preserves the checkpoint.
+
 ## Restart, outage and source gaps
 
 Before enqueueing a selected record, the worker persists its complete enqueue
@@ -87,6 +156,11 @@ at zero. It refuses missing/overwritten source generations, truncation detected
 at the checkpoint boundary, and configuration changes instead of silently
 advancing. Symlinked sources are refused. Copytruncate is unsupported; boundary
 hash checks cannot detect every possible in-place rewrite.
+
+The current Kali distribution policy needs delaycompress for that retained
+uncompressed generation. See the [EVE rotation preflight and root procedure](IDS-EVE-ROTATION.md).
+The temporary-log fixture confirms this requirement; real host rotation and
+reopen/readability continuity are separate qualification steps.
 
 After diagnosing a source gap, an administrator may explicitly abandon unread
 source data and resume from current EOF using:
@@ -107,8 +181,27 @@ receipt is persisted before moving the alert, so interruption can be recovered
 on the next delivery run. There are at most 1,000 pending and 1,000 dead letters;
 full storage requires operator attention. Receipt rotation is packaged.
 The current receipt journal is limited to 10,000 entries or 8 MiB; delivery
-pauses with preserved queue data when rotation is required. Set deployment
-rotation frequency for the expected alert rate and monitor worker failures.
+pauses with preserved queue data when rotation is required. The alert receipt
+policy rotates daily and also requests rotation above 1 MiB whenever logrotate
+runs. A daily scheduler can still hit the record limit during a busy day.
+Choose a shorter check interval on high-volume senders and monitor worker
+failures. The monitor channel has its own rotation policy.
+
+### Restoring delivery after a key change
+
+An active pairing proves the sensor ID, interface and key. Check the most
+recent alert worker result and queue health separately. A full dead-letter
+directory can leave a final rejection recorded in the receipt log while its
+envelope still occupies an outbox slot. When both queues are full, preserve
+the checkpoint, both directories and the receipt journal together. Compare
+event IDs against all receiver registrations before replaying previously
+rejected alerts. A new sensor ID has a separate deduplication scope.
+
+Confirm delivery of a saved event using its original event ID and the
+receiver's stored payload. Retain the original EVE position and verify that
+the previous inode remains readable until the worker catches up. Resync
+skips unread alerts and does not resolve full queues. Verify a scheduled
+delivery and a healthy empty queue after recovery.
 
 Delivery health uses the existing warning/critical queue count and age thresholds,
 reports retries as degraded and dead letters as critical. A scheduled run exits

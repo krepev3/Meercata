@@ -88,8 +88,9 @@ class AlertForwarder:
                         complete = chunk.endswith(b"\n")
                         discarding = state["cursor"]["discarding"]
                         if not complete and not discarding and len(chunk) <= MAX_EVE_LINE_BYTES:
-                            # Do not checkpoint a valid partial line until its newline arrives.
-                            if rotated:
+                            # The byte budget can split a complete record in either file.
+                            # Leave the cursor at its start for a fresh budget on the next pass.
+                            if rotated and source.tell() == os.fstat(source.fileno()).st_size:
                                 raise MonitorDeliveryError("rotated EVE ends with an incomplete line; explicit resync is required")
                             state["last_run_utc"] = _utc(int(self.wall_clock()))
                             self._save(state)

@@ -496,7 +496,19 @@ class HealthCollector:
                 "capture packet/drop counters are unavailable",
                 expected="capture.kernel_drops available",
             )
-        denominator = packets + drops
+        # AF_PACKET's PACKET_STATISTICS tp_packets already includes tp_drops.
+        # Suricata exposes those same raw totals through both iface-stat and
+        # capture.kernel_packets; adding drops again understates capture loss.
+        af_packet = _canonical_capture_mode(snapshot.capture_mode) == "AF_PACKET"
+        if packets < 0 or drops < 0 or (af_packet and drops > packets):
+            return HealthCheck(
+                "packet_loss",
+                HealthStatus.UNKNOWN,
+                "capture packet/drop counters are inconsistent",
+                observed={"packets": packets, "drops": drops, "source": source},
+                expected="nonnegative, consistent capture counters",
+            )
+        denominator = packets if af_packet else packets + drops
         percent = (drops / denominator * 100) if denominator else 0.0
         status = _high_is_bad(
             percent,

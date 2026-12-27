@@ -12,12 +12,14 @@ from typing import Callable, Mapping, Protocol, Sequence, TextIO
 
 from meercata import __version__
 from meercata.alert_delivery import AlertForwarder
+from meercata.connection_info import connection_info, render_connection
 from meercata.errors import AlertReadError, HealthConfigurationError, IdsOperationError, MeercataError
 from meercata.eve_viewer import MAX_RECENT_ALERTS, follow_eve, format_event, recent_alerts
 from meercata.health import HealthService
 from meercata.health_config import load_health_config
 from meercata.health_models import HealthReport, render_health_report
 from meercata.ids import IdsService
+from meercata.interface_watch import DEFAULT_INTERVAL, InterfaceWatch, render_observation
 from meercata.monitor import MonitorService
 from meercata.monitor_delivery import DeliveryOutbox
 from meercata.paths import MeercataPaths
@@ -57,8 +59,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="meercata",
         description="CLI-only transactional Suricata control plane",
+        allow_abbrev=False,
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("--update", action="store_true",
+                        help="check the signed private repository and offer a confirmed Meercata upgrade")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("menu", help="open the interactive terminal dashboard")
 
@@ -74,6 +79,14 @@ def build_parser() -> argparse.ArgumentParser:
         action.add_argument("--json", action="store_true", dest="as_json")
     ids_commands.add_parser("interfaces", help="list available capture interfaces").add_argument(
         "--json", action="store_true", dest="as_json")
+    watch = ids_commands.add_parser(
+        "watch-interface", help="observe OS route changes without changing IDS capture or delivery",
+        allow_abbrev=False,
+    )
+    watch.add_argument("--interval", type=int, default=DEFAULT_INTERVAL, choices=range(1, 11),
+                       metavar="SECONDS", help="seconds between observations (1 to 10, default 5)")
+    watch.add_argument("--count", type=int, metavar="N", help="stop after N observations (default until Ctrl+C)")
+    watch.add_argument("--json", action="store_true", dest="as_json", help="one JSON object per observation")
     interface = ids_commands.add_parser("configure-interface", help="preview or apply a capture-interface change")
     interface.add_argument("interface", nargs="?")
     interface.add_argument("--auto", action="store_true", dest="auto_detect",
@@ -113,7 +126,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     forwarding = commands.add_parser("alert-delivery", help="forward IDS detections through the durable HTTPS outbox")
     forwarding_commands = forwarding.add_subparsers(dest="forwarding_command", required=True)
-    for name in ("collect", "run", "deliver", "status", "health", "dead-letters", "resync", "retry"):
+    for name in ("collect", "run", "deliver", "status", "health", "dead-letters", "resync", "retry", "connection"):
         action = forwarding_commands.add_parser(name)
         action.add_argument("--json", action="store_true", dest="as_json")
         if name == "dead-letters":
@@ -123,6 +136,21 @@ def build_parser() -> argparse.ArgumentParser:
                                 help="acknowledge skipped source data and resume at current EOF")
         if name == "retry":
             action.add_argument("event_id")
+        if name == "connection":
+            action.add_argument("--show-token", action="store_true",
+                                help="explicitly reveal the API key; requires root")
+
+    for name, description in (
+        ("forwarding-status", "show the automatic IDS alert schedule, boot setting and worker result"),
+        ("pause", "stop automatic alert forwarding and wait for the current delivery"),
+        ("resume", "check the receiver, run delivery now and restart automatic forwarding"),
+    ):
+        control = forwarding_commands.add_parser(name, help=description, allow_abbrev=False)
+        control.add_argument("--json", action="store_true", dest="as_json")
+        if name != "forwarding-status":
+            control.add_argument("--yes", action="store_true", help="confirm without an interactive prompt")
+    pair = forwarding_commands.add_parser("pair", help="pair an API key with SEC//OPS in a root terminal", allow_abbrev=False)
+    pair.add_argument("action", nargs="?", default="generate", choices=("generate", "configure", "resume", "test"))
 
     monitor_parser = commands.add_parser(
         "monitor", help="record and inspect durable health transitions"
@@ -228,6 +256,13 @@ def main(
     arguments = parser.parse_args(argv)
     selected_paths = paths or MeercataPaths.production()
     try:
+        if arguments.update:
+            if list(sys.argv[1:] if argv is None else argv) != ["--update"]:
+                print("meercata: use --update by itself", file=stderr)
+                return 2
+            from meercata.signed_update import run_update
+
+            return run_update(stdin, stdout, stderr)
         if arguments.command == "menu" or (
             arguments.command is None and stdin.isatty() and stdout.isatty()
         ):
@@ -255,6 +290,8 @@ def main(
                 ids_parser = build_parser()
                 ids_parser.print_help(stdout)
                 return 2
+            if arguments.ids_command == "watch-interface":
+                return _watch_interface(selected_paths, arguments, stdout, stderr, sleeper)
             ids = (ids_factory or IdsService.from_paths)(selected_paths)
             if arguments.ids_command == "configure-interface":
                 if bool(arguments.interface) == arguments.auto_detect:
@@ -312,6 +349,19 @@ def main(
                 max_priority=arguments.max_priority, stdout=stdout, stderr=stderr,
             )
         if arguments.command == "alert-delivery":
+            if arguments.forwarding_command in {"forwarding-status", "pause", "resume"}:
+                from meercata.forwarding import run_control
+                return run_control(selected_paths, arguments.forwarding_command,
+                                   yes=getattr(arguments, "yes", False), as_json=arguments.as_json,
+                                   stdin=stdin, stdout=stdout)
+            if arguments.forwarding_command == "pair":
+                from meercata.pairing import run_pairing
+                return run_pairing(selected_paths, arguments.action, stdin, stdout)
+            if arguments.forwarding_command == "connection":
+                value = connection_info(selected_paths, show_token=arguments.show_token)
+                print(json.dumps(value, sort_keys=True, allow_nan=False) if arguments.as_json
+                      else render_connection(value), file=stdout)
+                return 0
             forwarder = AlertForwarder(selected_paths)
             action = arguments.forwarding_command
             try:
@@ -438,6 +488,32 @@ def main(
     except MeercataError as exc:
         print(f"meercata: {exc}", file=stderr)
         return 3
+
+
+def _watch_interface(paths: MeercataPaths, arguments: argparse.Namespace, stdout: TextIO,
+                     stderr: TextIO, sleeper: Callable[[float], None]) -> int:
+    remaining = arguments.count
+    if remaining is not None and remaining < 1:
+        print("meercata: --count must be positive", file=stderr)
+        return 2
+    watch = InterfaceWatch(paths, interval=arguments.interval)
+    try:
+        if not arguments.as_json:
+            print("Observation only. Capture and alert delivery stay unchanged. Ctrl+C stops.",
+                  file=stdout, flush=True)
+        while True:
+            report = watch.sample()
+            line = json.dumps(report, sort_keys=True, allow_nan=False) if arguments.as_json else render_observation(report)
+            print(line, file=stdout, flush=True)
+            if remaining is not None:
+                remaining -= 1
+                if remaining == 0:
+                    return report["exit_code"]
+            sleeper(watch.interval)
+    except KeyboardInterrupt:
+        return 130
+    except BrokenPipeError:
+        return 0
 
 
 def _alert_limit(value: str) -> int:

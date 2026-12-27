@@ -1,0 +1,11 @@
+[Unit]
+Description=Check opted-in passive IDS network recovery
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=5s
+AccuracySec=1s
+Unit=meercata-ids-network-recovery.service
+
+[Install]
+WantedBy=timers.target

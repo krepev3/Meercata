@@ -7,12 +7,26 @@ from pathlib import Path
 
 import pytest
 
-from meercata.debian_lifecycle import _verify_installed_payload, main, prerm_remove
+from meercata.debian_lifecycle import _verify_installed_payload, main, prerm_remove, prerm_upgrade
 from meercata.debian_lifecycle_qualifier import _prepare_workspace
 from meercata.errors import PackagingError, QualificationError
 
 
 SOURCE_ROOT = Path(__file__).parents[1]
+
+
+def test_upgrade_quiesces_only_network_recovery_and_preserves_enablement(monkeypatch):
+    calls = []
+    original = Path.is_dir
+    monkeypatch.setattr("meercata.debian_lifecycle.os.geteuid", lambda: 0)
+    monkeypatch.setattr(Path, "is_dir", lambda p: True if p == Path("/run/systemd/system") else original(p))
+    monkeypatch.setattr("meercata.debian_lifecycle._run", lambda key, argv: calls.append(argv))
+    result = prerm_upgrade()
+    assert calls == [
+        ("/usr/bin/systemctl", "stop", "meercata-ids-network-recovery.timer"),
+        ("/usr/bin/systemctl", "stop", "meercata-ids-network-recovery.service"),
+    ]
+    assert result["network_recovery_stopped"] and result["enablement_preserved"]
 
 
 def test_recorded_debian_lifecycle_evidence_conforms_to_schema() -> None:
@@ -151,6 +165,8 @@ def test_removal_stops_ips_target_before_health_and_removes_sudoers(
     result = prerm_remove()
 
     assert [item[0] for item in calls] == [
+        "package.network-recovery-disable",
+        "package.network-recovery-stop",
         "package.ids-disable",
         "package.alert-delivery-disable",
         "package.alert-delivery-stop",
@@ -166,8 +182,8 @@ def test_removal_stops_ips_target_before_health_and_removes_sudoers(
         "package.timer-disable",
         "package.health-stop",
     ]
-    assert calls[0][1][-1] == "meercata-suricata-ids.service"
-    assert calls[3][1][-1] == "meercata-ips.target"
+    assert calls[2][1][-1] == "meercata-suricata-ids.service"
+    assert calls[5][1][-1] == "meercata-ips.target"
     assert result["ips_target_stopped"] is True
     assert result["monitor_timer_stopped"] is True
     assert result["monitor_delivery_timer_stopped"] is True

@@ -4,15 +4,48 @@ Meercata v2.00 is the production-hardening track for the Python Suricata control
 
 ## Current status
 
-**Dev28 detects the OS network connection and configures IDS capture for it. Production deployment, public IPS activation, and live rule promotion remain gated.**
+**Dev32 adds automatic IDS forwarding controls.** Open **2 → 9** to see the
+current schedule. Use **6** to pause before changing sensors, **7** to check
+the destination and resume delivery, and **8** for details. Menu **5** still
+manages the API key. A pause preserves capture, queue data and the boot
+setting. An enabled timer starts again after a reboot. The menu shows the
+last batch and queue health separately when the journal is available.
+See [forwarding controls](IDS-ALERT-DELIVERY.md#pause-and-resume-automatic-forwarding).
+
+**Dev31 adds sensor-generated keys for SEC//OPS.** In a root terminal select
+**2 → 9 → 5 → 2** and enter the sensor ID. Paste the pending key into
+SEC//OPS under **Administrator maintenance → Meercata API management**.
+Select **Test connection** before **Activate connection**. Use **2 → 9 → 5 → 5**
+to check an active key without sending an event.
+See [pairing and recovery](SECOPS-HONEYPOT-CONNECTOR.md#pair-a-sensor-generated-key).
+
+**Installation and updates.** Download the Debian development package and its
+checksum from the [project page](https://github.com/krepev3/Meercata#download-and-install--debian-linux-v200).
+For a source checkout, follow the [build preparation steps](NATIVE-DEBIAN.md#build-interface)
+before testing. The optional `meercata --update` command requires a separately configured
+[private APT channel](APT-REPOSITORY.md#private-laptop-channel).
+
+**Dev30 adds a read-only interface watch.** Run `python3 -m meercata ids
+watch-interface --count 4` from this directory, or use **1 → 1 → 7** in the
+dev30 menu. The watch compares the OS routes with the configured IDS interface.
+It reports a stable mismatch after at least 15 seconds and three consistent
+samples. It leaves capture, alert forwarding and SEC//OPS unchanged. See
+[interface watch](IDS-INTERFACE.md#read-only-interface-watch) for the states
+and limitations.
+
+The optional [network capture recovery guard](IDS-NETWORK-RECOVERY.md)
+checks for sustained capture loss after a network interruption. It starts
+disabled. Enable it only after reviewing restart limits and the recovery
+procedure. Automatic interface switching, public IPS activation and live
+rule promotion remain gated.
 
 Choose **1 → 1 → 6 (Configure capture interface / detect OS connection)**, then
 press Enter to detect the connection the OS uses. Meercata compares both
 capture and health settings, previews any required changes, updates them
 together after validation, and restarts a running sensor with owned rollback.
 Matching settings need no changes; a stopped sensor stays stopped. Manual
-interface selection remains available. Install the matching `2.0.0~dev28-3`
-package for the fixed helper and permissions. See
+interface selection remains available. Use a matching installed helper
+for configuration changes. See
 [capture interface selection](IDS-INTERFACE.md) for scope and recovery.
 
 The Python package provides durable transaction primitives, recovery inspection, versioned read-only health collection, isolated RuleOps qualification, socket mediation, and package-owned privilege/supervision. Dev12–dev22 qualified readiness, RuleOps, regression, repository delivery, recovery, fail-open nftables/NFQUEUE, bounded overload, the installed private IPS lifecycle, and durable local monitoring. Dev23 adds scheduled-run freshness, a crash-safe bounded outbox, verified-HTTPS connector contract, exponential retry, durable receipts, and dead letters. Dev24 qualifies real loopback HTTPS, token/CA rotation, collector deduplication, persistent outage recovery, and a delivery-pressure watchdog. Public live rule promotion and IPS activation remain deliberately absent from the CLI while real collector/credential availability, deployment-specific capacity, soak, and release-operations gates remain open.
@@ -59,6 +92,7 @@ meercata --version
 meercata paths [--json]
 meercata ids status [--json]
 meercata ids interfaces [--json]
+meercata ids watch-interface [--interval SECONDS] [--count N] [--json]
 meercata ids configure-interface --auto [--json]
 meercata ids configure-interface --auto --apply --plan PREVIEW_SHA256 [--json]
 meercata ids configure-interface INTERFACE [--json]
@@ -73,6 +107,9 @@ meercata health --watch [--json] [--interval SECONDS]
 meercata alerts [--limit 1..100] [--max-priority 1..4] [--json]
 meercata alerts --watch [--max-priority 1..4] [--json]
 meercata alert-delivery collect [--json]
+meercata alert-delivery forwarding-status [--json]
+meercata alert-delivery pause [--yes] [--json]
+meercata alert-delivery resume [--yes] [--json]
 meercata alert-delivery run [--json]
 meercata alert-delivery deliver [--json]
 meercata alert-delivery status [--json]

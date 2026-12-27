@@ -18,3 +18,4 @@ dist/
 .agents/
 meercata_key
 meercata_key.pub
+/update_password.txt

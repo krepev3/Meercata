@@ -8,12 +8,19 @@ The hooks contain no network command, package installation, rule or firewall ope
 
 ## Build interface
 
-Build outside the source tree into an absolute new output directory:
+From a fresh Git checkout, run the following in the Debian Linux v2.00
+directory. Git records the executable bit but cannot store all the modes
+required by the packaging checks. Restore them before running tests or
+building as a regular user. The build directory must be outside this tree.
 
-```text
-python3 -m meercata.debian_package /absolute/output/directory
-python3 -m meercata.debian_package /absolute/output/directory --revision 2
+```bash
+find packaging -type f -exec chmod go-w {} +
+chmod 0440 packaging/sudoers.d/meercata
+python3 -m meercata.debian_package "$(mktemp -d)"
 ```
+
+Dev32 uses Debian revision 2 for the public build. Maintainers can pass
+`--revision R` to build a different revision in a new output directory.
 
 The project version `2.0.0.devN` maps to Debian version `2.0.0~devN-R`, where `R` is the bounded positive packaging revision. The pre-release `~devN` ordering keeps development packages below a future final `2.0.0` package.
 

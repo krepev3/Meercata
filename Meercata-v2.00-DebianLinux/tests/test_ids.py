@@ -257,6 +257,43 @@ def test_engine_refuses_symlinked_trusted_paths(tmp_path, kind):
         trusted_hash(path, production=False)
 
 
+@pytest.mark.parametrize("exception,shared_mode,foreign_component,leaf_mode,accepted", [
+    (True, 0o1770, None, 0o600, True),
+    (False, 0o1770, None, 0o600, False),
+    (True, 0o0770, None, 0o600, False),
+    (True, 0o1770, "shared", 0o600, False),
+    (True, 0o1770, "private", 0o600, False),
+    (True, 0o1770, None, 0o660, False),
+])
+def test_private_hash_sticky_parent_preserves_ownership_and_leaf_checks(
+        tmp_path, monkeypatch, exception, shared_mode, foreign_component, leaf_mode, accepted):
+    import hashlib
+    import os
+    shared = tmp_path / "shared"
+    private = shared / "private"
+    private.mkdir(parents=True)
+    shared.chmod(shared_mode)
+    private.chmod(0o700)
+    leaf = private / "state.json"
+    leaf.write_bytes(b"root-private state")
+    leaf.chmod(leaf_mode)
+    original = os.fstat
+
+    def ownership(descriptor):
+        metadata = list(original(descriptor))
+        component = Path(os.readlink(f"/proc/self/fd/{descriptor}")).name
+        metadata[4] = 1000 if component == foreign_component else 0
+        return os.stat_result(metadata)
+
+    monkeypatch.setattr(os, "fstat", ownership)
+    if accepted:
+        assert trusted_hash(leaf, production=True, allow_root_sticky_parents=exception) == (
+            hashlib.sha256(b"root-private state").hexdigest())
+    else:
+        with pytest.raises(IdsOperationError):
+            trusted_hash(leaf, production=True, allow_root_sticky_parents=exception)
+
+
 def test_client_and_cli_use_fixed_helper_ops_and_uuid_only(setup):
     calls = []
 

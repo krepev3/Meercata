@@ -81,6 +81,16 @@ A one-shot command establishes a packet and CPU baseline. Packet-stall and proce
 
 Counters such as packet drops, TCP gaps, and memcap events are cumulative. A nonzero historical condition remains visible until Suricata restarts; production alerting should additionally evaluate watch-mode deltas and deployment baselines.
 
+In AF_PACKET mode, the raw `iface-stat.pkts` and `capture.kernel_packets`
+totals include capture drops. Revision 5 therefore reports loss as
+`100 * drops / packets` (zero when both are zero). Adding drops to the
+denominator again understates loss and can understate its severity. The
+[Suricata 8.0.7 counter adapter](https://github.com/OISF/suricata/blob/suricata-8.0.7/src/source-af-packet.c)
+copies Linux `PACKET_STATISTICS` totals; the
+[kernel implementation](https://github.com/torvalds/linux/blob/v6.12/net/packet/af_packet.c)
+adds dropped packets to the returned packet total. This correction is specific
+to AF_PACKET; NFQUEUE accounting is unchanged.
+
 For scheduled operation and alert deduplication, use the durable monitor layer
 described in [MONITORING.md](MONITORING.md). Direct `health` remains the
 read-only diagnostic primitive and `health --watch` remains the in-process

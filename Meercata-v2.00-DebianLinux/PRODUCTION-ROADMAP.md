@@ -296,6 +296,97 @@ Additional gate for production IPS:
 
 ### Phase 6 — Production qualification
 
+Latest local IDS checkpoint (10 December 2026): the Kali dev28 revision-3 setup
+with Suricata 8.0.7 completed 30 minutes with all 337 health reports healthy and
+unchanged sensor identity. Its separate
+real-alert/timer check
+passed three canary/receipt matches and two stock timer firings, using private
+worker bind mounts and a temporary loopback collector. Cleanup restored the
+disabled timer and preserved host configuration and original alert state.
+These are basic stability and low-volume delivery results; representative
+sustained load, scheduled throughput, production notification routing,
+retention/rotation, extended soak and release controls remain open.
+
+The single-laptop
+bounded 1/3/5-Mbps download operating profile
+subsequently passed: 135 MB transferred at 0.992/2.971/4.920 Mbps, all 77 health
+reports healthy, 130,880 reported captured packets and no new capture drops.
+Sampled CPU peaked at 2.82% of one core and RSS stayed near 2.98% of host RAM.
+This closes that bounded operating-profile check; representative capacity and
+sustained delivery/rotation/soak gates remain open.
+
+Rotation preflight found immediate compression in the Kali distribution policy.
+The [temporary-log reproduction and root adjustment](IDS-EVE-ROTATION.md) require
+delaycompress so the forwarder can drain eve.json.1. The operator has applied
+the one-line change and full root debug validation passed. The
+11 December root continuity gate
+then passed eight real canaries across one rotation and six distinct timer
+checks, with 107 accepted events, no gaps and successful cleanup. Actual sensor
+reopening/readability is verified for that measured local workload. A
+[passive health/capture soak](IDS-SOAK.md) followed; real destination,
+long-duration forwarding/retention/outage, representative capacity and release
+operations remain open.
+
+The first selected soak attempt
+ended after 14 hours 13 minutes when the LAN heartbeat exited following an
+operator-confirmed router/switch power-off and recorded Wi-Fi disconnection.
+All 853 prior samples were healthy over a 14-hour-12-minute observation window,
+with zero new capture drops and unchanged sensor identity/restart count.
+On 12 December, the operator
+accepted this 14-hour-13-minute run as the local stability baseline
+and skipped the 24-hour rerun in the current Kali IDS qualification plan.
+Continue with real-alert/timer verification after connectivity recovery.
+The original observer result and 14-hour-12-minute sampled window remain
+preserved in the evidence; acceptance applies to this measured local baseline.
+
+The post-outage real-alert retry
+fails at canary detection. Root health confirms critical capture loss, and
+EVE drop counters begin increasing after Wi-Fi reconnection. Automatic capture
+recovery was not qualified at that point. An
+explicit operator restart restores healthy capture and real detection:
+root health is fully healthy, fresh counters advance with zero drops and the
+new canary has a matching EVE digest. The immediate startup socket snapshot
+fails, then repeat health succeeds after statistics are available.
+The post-restart real-alert/timer check passes
+with three matched canaries, two distinct timer workers, 35 unique accepted
+events, no duplicates/pending/dead letters/gaps and successful cleanup.
+Capture remains advancing with zero drops. These December 12 records predate
+automatic Wi-Fi recovery; the exact engine/driver cause remains unproven.
+
+The dev29 candidate implements
+[guarded passive capture recovery after network interruption](IDS-NETWORK-RECOVERY.md):
+observe reconnection, confirm persistent interval loss, perform a bounded
+fixed-service recovery under the controller lock, and verify new-epoch capture
+health. Dev29-2 is now installed and explicitly enabled on the laptop.
+All 1,012 application/recovery tests and the installed Debian VM gate passed
+before the 18 December physical pilot.
+That pilot recorded waiting-for-link, settling, persistent loss and one verified
+recovery, followed by healthy advancing capture and zero drops. The
+19 December journal follow-up
+records three further verified recoveries; their interruptions were not
+controlled. The
+19 December real-alert/timer gate
+then passed on the latest recovered sensor with three canaries, two scheduled
+firings, 36 unique accepted events and no duplicates, pending/dead-letter work
+or gaps. Cleanup preserved host configuration, original alert data and sensor
+identity; capture continued advancing with zero drops. The
+local recovery/delivery checkpoint is complete.
+Production notification routing, deployment capacity, public IPS/live promotion
+and release operations remain separate gates.
+
+On 21 December, the receiver target is the existing **SEC//OPS Honeypot project**.
+The [connector implementation and root activation runbook](SECOPS-HONEYPOT-CONNECTOR.md)
+are delivered in a reviewed bundle. Isolated portal tests, private verified-HTTPS
+transport and browser checks pass. The
+live root activation gate passed
+on 21 December: the canary is stored once with a matching receipt and successful
+stock timer invocation; the checked worker delivered 13 events with no pending
+work, dead letters or gaps. Deployed source hashes and authenticated HTTPS reads
+were independently checked. Sensor identity stayed intact and capture continued
+with zero drops. Alert forwarding and network recovery remain enabled. The
+health-transition timers are still disabled; health scheduling, representative
+capacity/retention and release operations remain separate gates.
+
 Required test families:
 
 - Python unit and property tests;

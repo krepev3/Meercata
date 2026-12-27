@@ -1,0 +1,28 @@
+[Unit]
+Description=Guard passive IDS capture after network interruption
+Documentation=file:/usr/share/doc/meercata/IDS-NETWORK-RECOVERY.md
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/meercata/bin/meercata-ids-network-recovery check
+TimeoutStartSec=300
+TimeoutStopSec=15
+KillMode=control-group
+OOMPolicy=stop
+UMask=0077
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+ReadWritePaths=/var/lib/meercata/privileged /var/log/meercata/privileged /run/meercata/controller.lock

@@ -1,4 +1,4 @@
-.TH MEERCATA 1 "2026-12-09" "Meercata v2" "User Commands"
+.TH MEERCATA 1 "2026-12-27" "Meercata v2" "User Commands"
 .SH NAME
 meercata \- transactional CLI-only control plane for Suricata
 .SH SYNOPSIS
@@ -23,6 +23,20 @@ Managed passive IDS controls are available through fixed privileged actions.
 Production deployment, rule promotion, and public IPS activation remain gated.
 .SH COMMANDS
 .TP
+.B alert-delivery pair [generate|configure|resume|test]
+Use a root terminal to pair with SEC//OPS. Generate displays a pending API
+key. Configure also prompts for a new HTTPS endpoint. Keep the terminal open
+while the administrator tests and activates the connection in SEC//OPS.
+Resume reuses the pending key after an interruption. Test checks the current
+credential and capture interface without sending an alert.
+.TP
+.B \-\-update
+Check the private signed HTTPS repository for a newer Meercata package.
+Only an interactive root session can confirm installation. The default is
+to decline. Meercata timers pause during installation. An interrupted package
+installation requires administrator review before resuming timers.
+See /usr/share/doc/meercata/APT-REPOSITORY.md for setup and maintenance.
+.TP
 .B menu
 Open the interactive terminal menu. Requires terminal input and output.
 Use 0 or Enter to go back or quit. Health watch is stopped with Ctrl+C.
@@ -36,6 +50,17 @@ for repeated collection.
 .TP
 .B ids
 Use interfaces to list capture interfaces and the detected OS connection.
+.PP
+.B ids watch-interface
+compares OS routes with the configured IDS interface every five seconds.
+Use --interval SECONDS (integer 1 to 10), --count N for a finite run, or
+--json for one record per sample. Ctrl+C stops the watch.
+Menu 1 then 1 then 7 opens the same read-only watch.
+A stable mismatch requires at least three consistent observations and
+15 seconds. This command never switches capture or contacts the receiver.
+A bounded run returns 0 for a match, 1 for a mismatch or hold, and 3 for
+an unavailable lookup or invalid IDS configuration.
+.PP
 configure-interface --auto detects OS egress and previews matching AF_PACKET
 and health settings; configure-interface IFACE selects an explicit interface.
 Automatic detection requires a reliable single-interface routing choice.
@@ -116,6 +141,35 @@ See the operating contracts under
 Meercata maintainers.
 
 .SH IDS ALERT DELIVERY
+.B meercata alert-delivery forwarding-status
+.RI [ \-\-json ]
+.br
+.B meercata alert-delivery pause|resume
+.RI [ \-\-yes ] " [\-\-json]"
+.PP
+Menu 2, 9 shows the alert schedule. Choose 6 to pause, 7 to resume or 8
+for status. Changes require root and default to no. Use \-\-yes to confirm
+noninteractively. Pause waits for in-flight delivery and leaves capture
+and boot enablement unchanged. An enabled timer returns after reboot.
+Resume verifies the SEC//OPS sensor and interface, runs the worker once
+as the service user and starts the timer following a successful run.
+If only backlog health caused a nonzero exit, verified delivery progress
+can resume the schedule. A verified SEC//OPS connection can also resume
+with only historical dead letters. Check the last batch and queue health
+in forwarding-status when the service journal is readable.
+Other HTTPS collectors do not support the SEC//OPS check. Dead letters
+require separate review. Manual delivery is available during a pause.
+.PP
+.B meercata alert-delivery connection
+.RI [ --json ] " [--show-token]"
+.PP
+Display the configured HTTPS API endpoint, hostname, port, path, sender hostname
+and credential/CA file references. The normal view never reads credential contents.
+The explicit --show-token option requires root and displays the API key using
+the existing credential permission/format checks. The terminal menu offers the
+same root-only reveal under 2, 9, 5 with a default-no prompt.
+Neither view contacts the receiver or inspects private alert queues.
+.PP
 .B meercata alert-delivery collect|run|deliver|status|health
 .RI [ --json ]
 .br

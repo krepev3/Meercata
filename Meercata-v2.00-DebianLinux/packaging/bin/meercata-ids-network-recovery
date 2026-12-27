@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""Root-only fixed passive IDS network recovery entry point."""
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/usr/lib/meercata/python")
+
+from meercata.ids_network_recovery import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())

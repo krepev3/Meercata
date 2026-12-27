@@ -156,6 +156,43 @@ def test_source_gap_is_visible_until_explicit_resync(tmp_path, change):
     assert forwarder.collect()["queued"] == 0
 
 
+def test_rotated_budget_split_revisits_the_complete_record_without_a_gap(tmp_path, monkeypatch):
+    import meercata.alert_delivery as module
+    paths, eve = setup_source(tmp_path, priority=3)
+    f = AlertForwarder(paths)
+    f.collect()
+    append(eve, alert(1))
+    boundary = eve.stat().st_size
+    append(eve, alert(3))
+    old = eve.rename(eve.with_name("eve.json.1"))
+    append(eve, alert(2))
+    monkeypatch.setattr(module, "MAX_SCAN_BYTES", boundary + 20)
+    first = f.collect()
+    assert first["scanned_bytes"] == boundary + 20 and first["queued"] == 1
+    cursor = f.status()["checkpoint"]["cursor"]
+    assert cursor["inode"] == old.stat().st_ino and cursor["offset"] == boundary
+    assert f.collect()["queued"] == 1
+    assert f.collect()["queued"] == 1
+    assert f.collect()["queued"] == 0
+    assert f.status()["checkpoint"]["gap_count"] == 0
+    events = [json.loads(p.read_bytes())["event"] for p in sorted(f.outbox.locations.outbox_dir.iterdir())]
+    assert [item["alert"]["severity"] for item in events] == [1, 3, 2]
+    assert [item["source"]["offset"] for item in events] == [0, boundary, 0]
+
+
+def test_real_unterminated_rotated_record_still_requires_review(tmp_path):
+    paths, eve = setup_source(tmp_path)
+    f = AlertForwarder(paths)
+    f.collect()
+    eve.write_bytes(b'{"event_type":"alert"')
+    eve.rename(eve.with_name("eve.json.1"))
+    append(eve, alert())
+    before = f.status()["checkpoint"]
+    with pytest.raises(MonitorDeliveryError, match="rotated EVE ends"):
+        f.collect()
+    assert f.status()["checkpoint"] == before
+
+
 def test_partial_line_waits_and_initial_partial_history_is_skipped(tmp_path):
     paths, eve = setup_source(tmp_path)
     eve.write_bytes(b'{"historical":')

@@ -2,6 +2,147 @@
 
 All notable v2 changes are recorded here. Entries must state the scope, affected production requirement, verification performed, and rollback or compatibility impact.
 
+## 2026-12-27 — Dev32 revision 2, public Debian build
+
+- Publish the dev32 sensor, tests and documentation with example receiver
+  names and isolated fixtures. Keep local deployment data private.
+- Fix the alert reader at split scan boundaries when draining rotated EVE
+  records. Test interrupted records, retries and checkpoint continuity.
+- Keep the same sensor configuration, queue format and systemd units as
+  dev32 revision 1. Verify the public package with deterministic builds.
+
+## 2026-12-27 — Dev32, automatic IDS alert forwarding
+
+- Add schedule status, root-confirmed pause and verified resume to menu
+  2 → 9 and the alert-delivery CLI. Keep API management at option 5.
+- Show delivered counts alongside queue health. Allow catch-up after a
+  verified batch even when older alerts need review.
+- Test cancellation, a busy worker, failed or changed credentials, backlog
+  recovery, a failed first delivery, repeated actions and unchanged boot
+  settings in isolation.
+- Existing timer units, Suricata capture settings, keys and queue formats
+  stay compatible. Existing systemd controls remain available.
+
+## 2026-12-26 — Dev31, sensor-generated SEC//OPS API keys
+
+- Add terminal-only pairing, resumption and an authenticated HTTPS connection
+  check in the IDS delivery menu. Keep the current key and settings live
+  until the portal confirms the new credential and the sender rechecks the ID.
+- Exercise new and existing sensors, cancellation, incorrect credentials,
+  mismatched identity, expiry and interrupted delivery configuration using
+  isolated credentials. Test the actual portal and sender over loopback TLS.
+- Existing endpoints, queues and credentials remain compatible. The matching
+  portal update is required for pairing. Keep the current sensor enabled until
+  its replacement is verified. No automatic replay or deletion occurs.
+
+## 2026-12-24 — Dev30 revision 2, private signed package updates
+
+- Add an explicit `--update` check with isolated APT metadata, a dedicated
+  signing key and a confirmed, root-only single-package upgrade. The private
+  publisher signs expiring snapshots and serves them over loopback HTTPS.
+- Verify the download with a disposable HTTPS repository. Exercise signature,
+  expiry, payload integrity, downgrade refusal, cancellation and timer recovery.
+- Existing installations need a one-time bootstrap. The updater leaves global
+  APT sources alone. No capture settings, rules or delivery data are migrated.
+  See APT-REPOSITORY.md for the private channel requirements.
+
+## 2026-12-24 — Dev30 phase 1, read-only route observation
+
+- Add `ids watch-interface` and menu 1 → 1 → 7 for passive IDS diagnostics.
+  Detect a persistent route mismatch over at least 15 seconds and three
+  consecutive samples. Report ambiguous routes, missing links, virtual
+  devices and reuse of a configured device name.
+- Exercise configuration reload, route conflicts, carrier changes, timing
+  gaps and CLI cancellation with fixtures. Check real route transitions in
+  a disposable dual-stack network namespace with simulated link attributes.
+- Stage native dev30 revision 1. There is no background activation or state
+  migration. Stop the foreground watch to discard its observations.
+  The existing selector and all service and forwarding settings are unchanged.
+
+## 2026-12-23 — Correct AF_PACKET loss reporting and preserve recovery diagnostics
+
+- Calculate AF_PACKET loss as drops divided by the raw packet total, which
+  already includes drops. Cover both command-socket sources, the Suricata 8
+  capture-mode alias, empty and total loss, inconsistent counters and severity
+  thresholds. Apply the same calculation to the download observer. Keep the
+  existing NFQUEUE accounting unchanged.
+- Preserve the final health blockers, packet sample, decoder count and process
+  identity in a private failed-recovery receipt. This distinguishes a health
+  gate failure from continued packet loss without relaxing verification or
+  clearing pending reviews or restart budgets automatically. Test missing
+  observations during socket startup and a persistent stream-gap warning.
+- Stage native candidate revision 5. Existing configuration, credentials,
+  receipts and guard state remain compatible. Runtime deployment is recorded
+  separately from tests and the manually recovered sensor.
+
+## 2026-12-22 — Explicit root-only API key display in 2 → 9 → 5
+
+- Add an explicit root-only key reveal beside API endpoint/hostname details in
+  menu 2 → 9 → 5 and `alert-delivery connection --show-token [--json]`.
+  Keep the default view masked, require effective root before reading config
+  for reveal, and reuse the delivery credential permission/format checks.
+- The reveal is read-only: credentials, collector settings, queues and SEC//OPS
+  sensor registrations are preserved. Native candidate revision 4 supersedes
+  revision 3 for this CLI addition; the installed revision-3 API hostname views
+  remain compatible and need no portal restart.
+
+## 2026-12-22 — Read-only API connection and endpoint host information
+
+- Add `meercata alert-delivery connection [--json]` and terminal menu entry
+  2 → 9 → 5. Show configured HTTPS URL, hostname, port/path, sender hostname,
+  authentication and credential/CA references without reading tokens or queues.
+  Distinguish configured metadata from live delivery verification.
+- Stage an additive SEC//OPS update showing configured API gateway and actual
+  receiver server hostnames in authenticated Honeypot and API-management views.
+  Preserve the current login, compact logs, priority heatmap and sensor-access
+  management. Event schemas, event IDs, credentials and retained history are
+  unchanged by these views.
+- Advance the native candidate to 2.0.0~dev29-3. Regression/qualification results
+  and deployment are recorded separately; the existing dev29-2 connector remains
+  active until the reviewed update is installed.
+
+## 2026-12-18 — Dev29 revision 2 private recovery state validation
+
+- The first installed VM run exposed a state-path validation refusal beneath
+  the package's root-owned sticky operator directory. Preserve that failed
+  result separately. Permit root-owned sticky ancestors only when reading
+  private recovery state, authoritative transactions and audit data; keep
+  root ownership and non-writable file checks, and the original strict
+  configuration/code ancestry checks.
+- Add ownership, sticky-bit and writable-file regression cases. The focused
+  IDS/recovery/tool suite passes 114 tests. Include bounded private heartbeat
+  traffic in the VM fixture so post-restart progress can be measured.
+- Advance the native candidate to 2.0.0~dev29-2. Installed VM qualification
+  evidence is recorded separately. The guard remains opt-in, and physical
+  Wi-Fi validation remains a separate gate.
+
+## 2026-12-14 — Dev29 opt-in passive network capture recovery candidate
+
+- Add a root-only fixed-service recovery guard, a separate disabled-by-default
+  policy example, and a package-owned oneshot service/timer. An observed
+  reconnect, startup/stability grace and three fresh loss intervals are required.
+  Lifetime loss, a healthy interface, unrelated failures and an intentionally
+  stopped sensor do not authorize a restart.
+- Serialize mutations with the controller lock; reject pending authoritative
+  transactions, conflicting IDS/IPS state, stale runtime/configuration and
+  unreviewed unit overrides. Verify installed payload integrity. Persist failing
+  counters and intent before a fixed try-restart; verify the new process and
+  advancing zero-drop packet/decoder counters afterward.
+- Bound episode lifetime, cooldown and hourly attempts. An interrupted or
+  uncertain outcome requires explicit root acknowledgement with preserved
+  budgets. Keep state/receipts root-private and use the existing durable audit.
+  Upgrade hooks quiesce the guard without starting it again; removal disables
+  it and preserves its configuration and evidence.
+- All 999 application tests pass. A staged native Suricata namespace gate
+  passes down/up, injected persistent loss, one owned-child restart and
+  post-restart health/canaries. Installed-root/systemd validation is recorded
+  separately; physical Wi-Fi validation remains a later gate. Source versions
+  advance to 2.0.0.dev29 / 2.0.0~dev29-1, retaining historical schema versions.
+- Installation changes no active controller configuration and enables/starts
+  no guard. Disable the guard before downgrading to a version without it.
+  The accepted 14-hour-13-minute baseline and skipped 24-hour rerun stand;
+  public IPS activation and live rule promotion remain gated.
+
 ## 2026-12-09 — Dev28 revision 3 production backup permission fix
 
 - Reproduce a revision-2 interface-configuration refusal while validating saved

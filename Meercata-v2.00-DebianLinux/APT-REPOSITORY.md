@@ -50,3 +50,38 @@ The schema-valid result is retained as `qualification-evidence/apt-repository-de
 ## Remaining release work
 
 Production publishing still requires an approved signing-key owner and custody system, rotation and revocation procedures, a release builder/toolchain policy, repository access controls, HTTPS and mirror/CDN delivery, monitoring and availability objectives, and an incident runbook. Crash/reboot recovery, IPS/NFQUEUE behavior, retention, and purge remain separate installed-host gates.
+
+## Private laptop channel
+
+The optional development channel requires a locally managed signed APT
+repository at `https://127.0.0.1:8743/` and a trusted certificate for the
+loopback address. A dedicated listener serves only the
+APT directory. Local users can read the packages. Other machines cannot
+connect directly. No SEC//OPS API token is used. There is no GitHub polling,
+remote publishing, scheduled installation or system-wide APT source.
+
+### Check and install
+
+```bash
+meercata --update
+```
+
+Regular users can check for updates. In a root terminal, the same command
+offers to install a newer version. From a regular terminal use
+`sudo /usr/bin/meercata --update` for installation. Review the package
+version and digest. Enter accepts the default of no. Piped input and
+noninteractive output are check-only.
+
+APT reads a fresh index with a dedicated Signed-By key at
+`/etc/meercata/updates/archive.gpg`. HTTPS and signature verification,
+a 30-day signed expiry and a single-package simulation precede installation.
+The updater verifies the downloaded size, hash and Debian identity, holds
+the controller lock, waits for workers and restores prior Meercata timers
+after installation. It never enables a disabled timer or replays alerts.
+
+### Public package
+
+The public build includes the update client. Operators supply their own
+trusted channel and keyring. The GitHub installer includes no signing
+keys, deployment scripts or live server configuration. Use the project's
+download links to update a standalone installation.

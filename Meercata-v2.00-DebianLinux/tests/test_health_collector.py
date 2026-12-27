@@ -334,6 +334,45 @@ def test_packet_loss_and_stream_gap_thresholds(tmp_path: Path) -> None:
     assert by_id(report, "stream_gaps").status == HealthStatus.CRITICAL
 
 
+@pytest.mark.parametrize("capture_mode", ["AF_PACKET", "AF_PACKET_DEV"])
+@pytest.mark.parametrize("source", ["iface-stat", "dump-counters"])
+def test_af_packet_drop_threshold_uses_total_packets_including_drops(tmp_path, capture_mode, source):
+    values = socket_values(capture_mode)
+    values["iface-stat"] = {"pkts": 1000, "drop": 50} if source == "iface-stat" else {}
+    values["dump-counters"]["capture"] = {"kernel_packets": 1000, "kernel_drops": 50}
+    instance, _paths, _proc = collector(tmp_path, values=values)
+    check = by_id(instance.collect(), "packet_loss")
+    assert check.observed["percent"] == 5.0
+    assert check.observed["source"] == source
+    assert check.status == HealthStatus.CRITICAL
+
+
+@pytest.mark.parametrize("packets,drops,expected", [(0, 0, 0.0), (1000, 1000, 100.0),
+                                                   (888202, 609346, 68.604439)])
+def test_af_packet_drop_rate_handles_empty_total_loss_and_incident_counters(tmp_path, packets, drops, expected):
+    values = socket_values("AF_PACKET_DEV")
+    values["iface-stat"] = {"pkts": packets, "drop": drops}
+    instance, _paths, _proc = collector(tmp_path, values=values)
+    assert by_id(instance.collect(), "packet_loss").observed["percent"] == pytest.approx(expected, abs=0.000001)
+
+
+@pytest.mark.parametrize("packets,drops", [(0, 1), (10, 11), (-1, 0), (1, -1)])
+def test_inconsistent_af_packet_counters_are_unknown(tmp_path, packets, drops):
+    values = socket_values("AF_PACKET_DEV")
+    values["iface-stat"] = {"pkts": packets, "drop": drops}
+    instance, _paths, _proc = collector(tmp_path, values=values)
+    check = by_id(instance.collect(), "packet_loss")
+    assert check.status == HealthStatus.UNKNOWN
+    assert "percent" not in check.observed
+
+
+def test_af_packet_counter_fix_does_not_change_nfq_accounting(tmp_path):
+    values = socket_values("NFQ")
+    values["iface-stat"] = {"pkts": 1000, "drop": 50}
+    instance, _paths, _proc = collector(tmp_path, mode="ips", queue=42, values=values)
+    assert by_id(instance.collect(), "packet_loss").observed["percent"] == pytest.approx(100 * 50 / 1050, abs=0.000001)
+
+
 def test_memcap_emergency_is_critical(tmp_path: Path) -> None:
     values = socket_values()
     values["dump-counters"]["flow"]["emerg_mode_entered"] = 2

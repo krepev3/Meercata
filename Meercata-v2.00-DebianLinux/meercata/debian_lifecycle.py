@@ -55,10 +55,28 @@ def postinst_configure() -> dict[str, Any]:
     }
 
 
+def prerm_upgrade() -> dict[str, Any]:
+    """Quiesce the opt-in root guard before replacing its code."""
+    _require_root()
+    stopped = False
+    if Path("/run/systemd/system").is_dir():
+        _run("package.network-recovery-timer-stop",
+             ("/usr/bin/systemctl", "stop", "meercata-ids-network-recovery.timer"))
+        _run("package.network-recovery-stop",
+             ("/usr/bin/systemctl", "stop", "meercata-ids-network-recovery.service"))
+        stopped = True
+    return {"operation": "prerm-upgrade", "network_recovery_stopped": stopped,
+            "enablement_preserved": True}
+
+
 def prerm_remove() -> dict[str, Any]:
     _require_root()
     stopped = False
     if Path("/run/systemd/system").is_dir():
+        _run("package.network-recovery-disable",
+             ("/usr/bin/systemctl", "disable", "--now", "meercata-ids-network-recovery.timer"))
+        _run("package.network-recovery-stop",
+             ("/usr/bin/systemctl", "stop", "meercata-ids-network-recovery.service"))
         _run("package.ids-disable", ("/usr/bin/systemctl", "disable", "--now", "meercata-suricata-ids.service"))
         _run("package.alert-delivery-disable", ("/usr/bin/systemctl", "disable", "--now", "meercata-alert-delivery.timer"))
         _run("package.alert-delivery-stop", ("/usr/bin/systemctl", "stop", "meercata-alert-delivery.service"))
@@ -264,6 +282,7 @@ def main(
     operations = {
         "preinst-upgrade": preinst_upgrade,
         "postinst-configure": postinst_configure,
+        "prerm-upgrade": prerm_upgrade,
         "prerm-remove": prerm_remove,
     }
     if len(arguments) != 1 or arguments[0] not in operations:

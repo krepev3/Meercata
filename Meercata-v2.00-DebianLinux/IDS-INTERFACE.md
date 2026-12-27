@@ -13,8 +13,7 @@ The installed fixed helper previews and updates `health.interface` in
 `/etc/meercata/meercata.toml` and the single explicit `af-packet` interface in
 `/etc/suricata/suricata.yaml`. Comments, unrelated settings and capture tuning
 are preserved. Parsing uses PyYAML (`python3-yaml`); OS detection uses `iproute2`.
-Install the matching `2.0.0~dev28-3` package before using automatic configuration
-from source.
+Use a matching installed helper before applying configuration from source.
 Root or `meercata-operators` sudoers authorization is required; the monitoring
 service account receives no interface configuration permission.
 
@@ -22,6 +21,7 @@ service account receives no interface configuration permission.
 
 ```text
 meercata ids interfaces [--json]
+meercata ids watch-interface [--interval SECONDS] [--count N] [--json]
 meercata ids configure-interface --auto [--json]
 meercata ids configure-interface --auto --apply --plan PREVIEW_SHA256 [--json]
 meercata ids configure-interface wlan0 [--json]
@@ -34,6 +34,52 @@ performs this workflow with default-no confirmation. File, target interface
 identity/link state or service state changes require a fresh preview. Units,
 executables and destination paths are derived from fixed configuration; callers
 cannot supply them. Re-selecting an unchanged interface does not restart capture.
+
+## Read-only interface watch
+
+Dev30 adds menu **1 → 1 → 7**. The foreground watch uses the calling user's
+local route lookups and reads the IDS configuration at every sample. Start it
+without sudo. Ctrl+C stops it and discards all observation history. No service,
+timer, policy, credential, receiver, queue or checkpoint is modified.
+
+```bash
+python3 -m meercata ids watch-interface --count 4
+python3 -m meercata ids watch-interface --interval 5 --json
+```
+
+The default interval is five seconds. Use an integer from 1 to 10 seconds
+and an optional positive sample count. JSON mode emits one object per sample,
+including the lookup UID, both route results, link identity and a UTC timestamp.
+The observation compares the route to `health.interface`. Use `meercata health`
+separately to verify the running process and packet counters.
+
+| Status | Meaning |
+|---|---|
+| `matched` | The OS-selected physical interface name matches the configuration. |
+| `settling` | A different interface is active. Wait for more observations. |
+| `stable-mismatch` | A different route persisted across at least three samples and 15 seconds. Review capture and forwarding together. |
+| `no-connection` | No active route or the selected link is down. |
+| `ambiguous` | IPv4 and IPv6 disagree or routing has multiple possible interfaces. |
+| `unsupported` | The route uses a virtual, unsupported or unverifiable device. |
+| `unavailable` | A route lookup failed or returned inconsistent data. |
+| `link-replaced` | An earlier match in this watch had the same configured name and a different Linux interface index. Check live capture. |
+
+Changes to the configured interface, target name, index, link kind, carrier
+change counter or address-family selection restart the observation window.
+An inconclusive sample, a return to the configured interface or a gap over
+two intervals also resets it. Short route changes entirely between polls can
+go unseen. A single matching sample cannot prove that a sensor attached before
+the watch started still uses the same device.
+
+For a bounded watch the final sample determines the exit code. A match returns
+0, a difference or hold returns 1, and an unavailable lookup returns 3.
+Invalid arguments return 2. Missing or invalid configuration and IPS mode
+stop the watch with code 3. Ctrl+C returns 130. A mismatch never authorizes
+an apply or a source resync.
+
+Run `python3 tools/qualify_ids_interface_watch.py` to exercise dual-stack
+route changes in a disposable Linux network namespace. The fixture uses
+real kernel routing and models the physical device attributes of its links.
 
 ## What connection detection means
 
@@ -108,9 +154,11 @@ The menu clears its previous health snapshot after an apply request.
 Regression covers stopped/running/idempotent selection, strict validation and
 restart failures, partial replacement, metadata preservation, stale previews,
 unsupported inputs, cancellation, lock contention, foreign edits/runtime changes
-and recovery at every durable transaction boundary. Installed physical
-Wi-Fi/Ethernet switching remains a separate hardware check. Historical dev27
-VM evidence continues to describe its original immutable package.
+and recovery at every durable transaction boundary. The 24 December
+physical pilot
+used a one-time coordinated switch from Wi-Fi to USB Ethernet. The generic
+selector does not migrate a receiver registration or an alert checkpoint.
+Historical dev27 VM evidence continues to describe its original immutable package.
 
 `tools/qualify_ids_interface_namespace.py` additionally exercises production
 paths and actual root ownership/modes inside a disposable user namespace and

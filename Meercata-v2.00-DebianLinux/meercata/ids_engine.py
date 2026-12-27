@@ -56,7 +56,8 @@ def check_log_paths(path: Path, *, production: bool, leaf: str = "eve.json", mis
         os.close(directory)
 
 
-def trusted_hash(path: Path, *, production: bool, missing_ok: bool = False) -> str | None:
+def trusted_hash(path: Path, *, production: bool, missing_ok: bool = False,
+                 allow_root_sticky_parents: bool = False) -> str | None:
     """Read a bounded fixed file without following symlinks in any component."""
     directory = os.open("/", os.O_PATH | os.O_DIRECTORY | os.O_CLOEXEC)
     descriptor = None
@@ -66,7 +67,12 @@ def trusted_hash(path: Path, *, production: bool, missing_ok: bool = False) -> s
             os.close(directory)
             directory = child
             metadata = os.fstat(directory)
-            if production and (metadata.st_uid != 0 or metadata.st_mode & 0o022):
+            # Private state may live below the package's root-owned sticky
+            # operator directory. Sticky semantics protect its root-owned
+            # child; every following component still requires root ownership.
+            writable_parent = metadata.st_mode & 0o022
+            protected_sticky = allow_root_sticky_parents and metadata.st_mode & stat.S_ISVTX
+            if production and (metadata.st_uid != 0 or (writable_parent and not protected_sticky)):
                 raise IdsOperationError("IDS configuration/code parent is not root-controlled")
         descriptor = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=directory)
         metadata = os.fstat(descriptor)

@@ -41,6 +41,35 @@ def exercise(tmp_path, script, *, invoke=None):
     return code, output.getvalue(), errors.getvalue(), calls
 
 
+def test_interface_watch_menu_is_read_only_and_preserves_existing_numbers(tmp_path):
+    def stop(argv, stdout, stderr):
+        return 130
+
+    code, output, errors, calls = exercise(tmp_path, "1\n1\n7\n\n0\n0\n0\n", invoke=stop)
+    assert code == 0 and not errors
+    assert calls == [("ids", "watch-interface")]
+    assert "Watch OS connection changes" in output and "Watch stopped." in output
+    assert "Apply this interface" not in output
+
+
+def test_ids_delivery_menu_exposes_read_only_api_connection(tmp_path, monkeypatch):
+    monkeypatch.setattr('meercata.menu.os.geteuid', lambda: 1000)
+    code, output, errors, calls = exercise(tmp_path, '2\n9\n5\n\n0\n0\n0\n')
+    assert code == 0 and not errors
+    assert calls == [('alert-delivery', 'connection')]
+    assert 'API connection / endpoint hostname' in output
+
+
+@pytest.mark.parametrize('uid,answer,reveal', [(1000,'',False),(0,'',False),(0,'n',False),(0,'y',True)])
+def test_api_connection_menu_key_reveal_is_explicit_and_root_only(tmp_path, monkeypatch, uid, answer, reveal):
+    monkeypatch.setattr('meercata.menu.os.geteuid', lambda: uid)
+    choice = answer+'\n' if uid == 0 else ''
+    code, output, errors, calls = exercise(tmp_path, '2\n9\n5\n'+choice+'\n0\n0\n0\n')
+    assert code == 0 and not errors
+    assert calls == [('alert-delivery','connection') + (('--show-token',) if reveal else ())]
+    assert ('Show the API key alongside' in output) == (uid == 0)
+
+
 @pytest.mark.parametrize("answer,applies", [("", False), ("n", False), ("y", True)])
 def test_interface_selector_previews_and_requires_default_no_confirmation(tmp_path, answer, applies):
     def invoke(argv, stdout, stderr):
@@ -359,3 +388,12 @@ def test_live_alert_menu_returns_directly_on_interrupt(tmp_path, monkeypatch, co
     assert output.count("-- Threat Monitoring / health events --") == 2
     assert "Press Enter to continue" not in output
     assert "Bye." in output
+
+
+@pytest.mark.parametrize('number,action',[('2','generate'),('4','configure'),('5','test'),('6','resume')])
+def test_pairing_menu_uses_only_fixed_operations(tmp_path,monkeypatch,number,action):
+    monkeypatch.setattr('meercata.menu.os.geteuid',lambda:0)
+    code,output,errors,calls=exercise(tmp_path,'2\n9\n5\n'+number+'\n\n0\n0\n0\n')
+    assert not errors and code==0
+    assert calls==[('alert-delivery','pair',action)]
+    assert 'SEC//OPS API management' in output

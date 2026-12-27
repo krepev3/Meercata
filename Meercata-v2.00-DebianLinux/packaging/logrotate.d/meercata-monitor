@@ -12,8 +12,8 @@
 
 /var/log/meercata/alerts/delivery-receipts.jsonl {
     su meercata meercata
-    weekly
-    size 4M
+    daily
+    maxsize 1M
     rotate 12
     compress
     delaycompress
