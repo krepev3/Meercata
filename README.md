@@ -7,9 +7,9 @@ This repository contains two separate implementations: **Meercata v1.00 for Wind
 
 ## Download and install — Debian Linux v2.00
 
-**Development installer · `2.0.0~dev32-2`**
+**Development installer · `2.0.0~dev34-2`**
 
-[Download the `.deb` installer](https://raw.githubusercontent.com/krepev3/Meercata/1c064142a59037367c5160fee42a4e21006b40e6/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev32-2_all.deb) · [Download its SHA-256 checksum](https://raw.githubusercontent.com/krepev3/Meercata/1c064142a59037367c5160fee42a4e21006b40e6/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev32-2_all.deb.sha256)
+[Download the `.deb` installer](https://raw.githubusercontent.com/krepev3/Meercata/9674f9261e04c97f6d03e689e51901bf46f75878/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev34-2_all.deb) · [Download its SHA-256 checksum](https://raw.githubusercontent.com/krepev3/Meercata/9674f9261e04c97f6d03e689e51901bf46f75878/Meercata-v2.00-DebianLinux/dist/meercata_2.0.0~dev34-2_all.deb.sha256)
 
 Requires Python 3.11+, systemd, Suricata 8+, and suricata-update 1.3.8+.
 Debian 13 users need the supported Suricata packages described in the
@@ -18,8 +18,8 @@ Debian 13 users need the supported Suricata packages described in the
 Download both files into the same folder. Open a terminal there and verify the checksum before installing.
 
 ```bash
-sha256sum -c meercata_2.0.0~dev32-2_all.deb.sha256 &&
-  sudo apt install ./meercata_2.0.0~dev32-2_all.deb
+sha256sum -c meercata_2.0.0~dev34-2_all.deb.sha256 &&
+  sudo apt install ./meercata_2.0.0~dev34-2_all.deb
 meercata --version
 meercata
 ```
@@ -28,9 +28,10 @@ The installer runs only if the checksum reports `OK`. A fresh installation leave
 Configure the sensor and operator permissions before using IDS controls. See the
 [native package guide](Meercata-v2.00-DebianLinux/NATIVE-DEBIAN.md) and
 [IDS service setup](Meercata-v2.00-DebianLinux/IDS-LIFECYCLE.md).
-This development build is intended for controlled testing. The optional
-`meercata --update` command requires a separately configured private APT
-channel. Use the download links above for this public build.
+This development build is intended for controlled testing. Use the links
+above for the public installer. Menu option **9 → Update Meercata** and
+`meercata --update` require a separately configured
+[signed APT channel](Meercata-v2.00-DebianLinux/APT-REPOSITORY.md#check-and-install).
 
 ## Versions at a glance
 
@@ -40,7 +41,7 @@ channel. Use the download links above for this public build.
 | Python | 3.10 or newer | 3.11 or newer |
 | Interface | Interactive terminal menu and CLI | Interactive terminal menu and CLI with JSON output |
 | Main scope | Passive IDS operation, live EVE monitoring, rules and YAML management | Transactional control, health monitoring, RuleOps, recovery, and Debian packaging |
-| Current status | Windows v1.00; validated deployment scope is passive IDS | Development version `2.0.0.dev32`, Debian installer `2.0.0~dev32-2` for controlled testing |
+| Current status | Windows v1.00; validated deployment scope is passive IDS | Development version `2.0.0.dev34`, Debian installer `2.0.0~dev34-2` for controlled testing |
 | Source and guide | [Windows v1.00](Meercata-v1.00-Windows/) | [Debian Linux v2.00](Meercata-v2.00-DebianLinux/) |
 
 ## Repository layout
@@ -94,7 +95,7 @@ The validated Windows v1.00 setup is **passive IDS**: it detects and records tra
 
 ## Meercata v2.00 — Debian Linux
 
-Meercata v2.00 develops a transactional Suricata control plane for Debian Linux. The current Python package version is **`2.0.0.dev32`**, distributed as Debian installer **`2.0.0~dev32-2`**.
+Meercata v2.00 develops a transactional Suricata control plane for Debian Linux. The current Python package version is **`2.0.0.dev34`**, distributed as Debian installer **`2.0.0~dev34-2`**.
 
 **Current status: development and controlled lab qualification. Production readiness remains gated.**
 
@@ -110,6 +111,16 @@ Meercata v2.00 develops a transactional Suricata control plane for Debian Linux.
 - RuleOps candidate staging, differences, Suricata validation, and fixed PCAP regression checks.
 - Transaction records, audit logging, rollback/recovery foundations, and restricted privileged operations.
 - Native Debian packaging, systemd integration, and dedicated qualification tools.
+
+### Update through the signed channel
+
+In dev34, choose **9 → Update Meercata** to check for a newer package.
+A root operator must confirm installation. Once the download is verified,
+Meercata pauses timers, waits for workers to finish, closes idle menus
+and watches, and briefly stops the running passive IDS. **Packets during
+this interruption are missed.** After the upgrade, Meercata checks
+Suricata readiness, restores the previous schedules and reopens the new
+menu in the same terminal. The command-line updater returns to the shell.
 
 ### Forward alerts to SEC//OPS
 
