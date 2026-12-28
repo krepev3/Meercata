@@ -352,3 +352,30 @@ def test_alert_timer_schedules_from_activation_after_collected_oneshot_state():
     assert "OnUnitActiveSec=1min" in timer
     assert "OnBootSec=" not in timer
     assert "Persistent=" not in timer
+
+
+def test_cli_ignores_stale_bytecode_after_reproducible_upgrade(tmp_path):
+    import os
+    import py_compile
+    import subprocess
+    import sys
+
+    package = tmp_path / "meercata"
+    package.mkdir()
+    (package / "cli.py").write_text(
+        "from meercata import __version__\ndef main():\n    print(__version__)\n"
+    )
+    (package / "update_sessions.py").write_text("def start_session(): pass\n")
+    source = package / "__init__.py"
+    source.write_text('__version__ = "dev31"\n')
+    os.utime(source, (1786579200, 1786579200))
+    cache = Path(py_compile.compile(str(source), doraise=True,
+                                   invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+    source.write_text('__version__ = "dev33"\n')
+    os.utime(source, (1786579200, 1786579200))
+    launcher = (ROOT / "packaging/bin/meercata").read_text()
+    launcher = launcher.replace("/usr/lib/meercata/python", str(tmp_path))
+    result = subprocess.run([sys.executable, "-I", "-c", launcher, "--version"],
+                            capture_output=True, text=True, check=True)
+    assert result.stdout.strip() == "dev33"
+    assert cache.exists()

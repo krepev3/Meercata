@@ -10,11 +10,15 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import signal
 import stat
 import subprocess
 import tempfile
 import time
-from typing import TextIO
+import tomllib
+from typing import Callable, TextIO
+
+from meercata import update_sessions
 
 CHANNEL = "https://127.0.0.1:8743/"
 KEY = Path("/etc/meercata/updates/archive.gpg")
@@ -183,10 +187,59 @@ def _download(work: Path, row: dict[str, str]) -> Path:
     return package
 
 
+class ReviewRequired(UpdateError):
+    """Keep the old menu closed after an incomplete installation or recovery."""
+
+
+IDS_UNITS = ("suricata.service", "meercata-suricata-ids.service")
+IPS_UNITS = ("meercata-ips.target", "meercata-ips-activate.service",
+             "meercata-ips-guard.service", "meercata-suricata-ips.service")
+HEALTH_CONFIG = Path("/etc/meercata/meercata.toml")
+SYSTEMCTL = "/usr/bin/systemctl"
+FAILURES = (UpdateError, OSError, ValueError, subprocess.TimeoutExpired)
+
+
 def _unit(name: str) -> dict[str, str]:
-    output = _run("/usr/bin/systemctl", "show", name,
-                  "--property=LoadState,ActiveState,UnitFileState,MainPID,InvocationID")
+    fields = "LoadState,ActiveState,SubState,UnitFileState,MainPID,ControlPID,Job,InvocationID,Type"
+    if name == "suricata.service":
+        fields += ",ExecStart"
+    output = _run(SYSTEMCTL, "show", name, "--property=" + fields)
     return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+
+
+def _idle(unit: dict[str, str]) -> bool:
+    return (unit.get("LoadState") == "loaded" and unit.get("ActiveState") in ("inactive", "failed")
+            and unit.get("Job") == "" and unit.get("MainPID") == unit.get("ControlPID") == "0")
+
+
+def _capture() -> tuple[str, dict[str, str]] | None:
+    """Allow only the selected, supervised passive IDS. Never stop inline protection."""
+    with HEALTH_CONFIG.open("rb") as source:
+        config = tomllib.load(source).get("health", {})
+    if not isinstance(config, dict) or config.get("mode") != "ids":
+        raise UpdateError("This update requires passive IDS mode.")
+    selected = config.get("service_unit") or "suricata.service"
+    if selected not in IDS_UNITS:
+        raise UpdateError("Review the configured IDS service.")
+    for name in IPS_UNITS:
+        state = _unit(name)
+        if (state.get("LoadState") != "loaded" or state.get("ActiveState") != "inactive"
+                or state.get("Job") != ""):
+            raise UpdateError(f"Review {name} before updating. Inline protection must be inactive.")
+    running = None
+    for name in IDS_UNITS:
+        state = _unit(name)
+        if _idle(state) and state["ActiveState"] == "inactive":
+            continue
+        if (name != selected or state.get("LoadState") != "loaded" or state.get("Job") != ""
+                or state.get("ActiveState") != "active" or state.get("SubState") != "running"
+                or state.get("Type") != "notify" or not state.get("InvocationID") or not state.get("UnitFileState")
+                or not state.get("MainPID", "").isdigit() or int(state["MainPID"]) <= 0
+                or state.get("ControlPID") != "0"
+                or (name == "suricata.service" and "--af-packet" not in state.get("ExecStart", "").split())):
+            raise UpdateError(f"Review the passive IDS state of {name} before updating.")
+        running = name, state
+    return running
 
 
 def _resume(before: dict[str, dict[str, str]]) -> None:
@@ -194,17 +247,119 @@ def _resume(before: dict[str, dict[str, str]]) -> None:
     for name, old in before.items():
         try:
             if old["ActiveState"] == "active":
-                _run("/usr/bin/systemctl", "start", name)
+                _run(SYSTEMCTL, "start", name)
             now = _unit(name)
             if any(now.get(k) != old.get(k) for k in ("ActiveState", "UnitFileState")):
                 failed.append(name)
-        except (OSError, UpdateError, subprocess.TimeoutExpired):
+        except FAILURES:
             failed.append(name)
     if failed:
         raise UpdateError("Check timer restoration for " + ", ".join(failed))
 
 
-def _install(package: Path, current: str, version: str) -> None:
+def _wait_for_workers(timeout: float) -> None:
+    deadline = time.monotonic() + timeout
+    for base in TIMERS:
+        if _unit(base + ".timer").get("ActiveState") != "inactive":
+            raise UpdateError(f"Could not pause {base}.timer.")
+        while not _idle(_unit(base + ".service")):
+            if time.monotonic() >= deadline:
+                raise UpdateError(f"{base}.service is still busy. No package installed.")
+            time.sleep(0.5)
+
+
+def _restore_capture(name: str, old: dict[str, str]) -> None:
+    # Check IPS and the other IDS service before asking systemd to start a
+    # conflicting unit. A failed stop may have left the original PID running.
+    now = _capture()
+    if now is None:
+        _run(SYSTEMCTL, "start", name, timeout=110)
+        now = _capture()
+    if not now or now[0] != name or now[1].get("UnitFileState") != old["UnitFileState"]:
+        raise UpdateError(f"Check {name} readiness and boot settings.")
+
+
+def _replace(package: Path, current: str, version: str, sensor: tuple[str, dict[str, str]] | None,
+             receipt: Path, progress: Callable[[str], None]) -> None:
+    stopping = applying = False
+    try:
+        _wait_for_workers(0)
+        if installed() != current or _capture() != sensor:
+            raise UpdateError("Package or capture state changed while waiting. Run a fresh check.")
+        if sensor:
+            progress(f"Stopping {sensor[0]} for installation...")
+            stopping = True
+            _run(SYSTEMCTL, "stop", sensor[0], timeout=80)
+        if _capture() is not None:
+            raise UpdateError("Capture is still running. No package installed.")
+        _wait_for_workers(0)
+        progress(f"Installing Meercata {version}...")
+        applying = True
+        _run("/usr/bin/dpkg", "--refuse-downgrade", "--skip-same-version", "--install",
+             str(package), timeout=180)
+        if installed() != version:
+            raise UpdateError("Unexpected installed version.")
+        applying = False
+    finally:
+        if stopping and sensor:
+            name, old = sensor
+            progress(f"Restoring {name} and waiting for readiness...")
+            try:
+                if applying and name != "suricata.service":
+                    # The managed engine launcher belongs to the interrupted package.
+                    if installed() not in (current, version):
+                        raise UpdateError("Check managed engine package state.")
+                    _run("/usr/lib/meercata/bin/meercata-package-lifecycle", "preinst-upgrade")
+                _restore_capture(name, old)
+            except FAILURES as exc:
+                raise ReviewRequired(f"Could not confirm {name} is running. Check capture and package "
+                                     f"status now. Timers paused for review. Saved states in {receipt}.") from exc
+        if applying:
+            raise ReviewRequired(f"Package installation interrupted. Timers paused for review. "
+                                 f"Check dpkg --audit and {receipt}/active-timers.")
+
+
+def _apply(package: Path, current: str, version: str, stdout: TextIO | None) -> None:
+    def progress(message: str) -> None:
+        if stdout:
+            try:
+                print(message, file=stdout, flush=True)
+            except OSError:
+                pass  # A disconnected terminal must not strand the sensor.
+
+    sensor = _capture()
+    before = {f"{base}.timer": _unit(f"{base}.timer") for base in TIMERS}
+    if any(v.get("LoadState") != "loaded" or v.get("ActiveState") not in ("active", "inactive")
+           or v.get("Job") != "" or not v.get("UnitFileState") for v in before.values()):
+        raise UpdateError("Review unavailable or transitioning Meercata timers first.")
+    active = [name for name, old in before.items() if old["ActiveState"] == "active"]
+    receipt = Path(tempfile.mkdtemp(prefix="meercata-upgrade-", dir="/var/backups"))
+    (receipt / "active-timers").write_text("".join(name + "\n" for name in active))
+    (receipt / "active-sensor").write_text(sensor[0] + "\n" if sensor else "")
+    progress(f"Saved service states in {receipt}. Pausing timers and waiting for workers...")
+    review = False
+    try:
+        for name in active:
+            _run(SYSTEMCTL, "stop", name)
+        _wait_for_workers(80)
+        progress("Closing Meercata menus and watches. Waiting for other commands to finish...")
+        with update_sessions.exclusive():
+            _replace(package, current, version, sensor, receipt, progress)
+    except update_sessions.BusySession as exc:
+        raise UpdateError(str(exc)) from exc
+    except ReviewRequired:
+        review = True
+        raise
+    finally:
+        if not review:
+            progress("Restoring the previous Meercata timer states...")
+            try:
+                _resume(before)
+            except UpdateError as exc:
+                raise ReviewRequired(f"{exc}. Saved states in {receipt}.") from exc
+
+
+def _install(package: Path, current: str, version: str, stdout: TextIO | None = None) -> None:
     with os.fdopen(os.open(LOCK, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK), "r+b") as lock:
         info = os.fstat(lock.fileno())
         if info.st_uid or not stat.S_ISREG(info.st_mode):
@@ -216,45 +371,28 @@ def _install(package: Path, current: str, version: str) -> None:
         if installed() != current:
             raise UpdateError("Installed version changed. Run a fresh check.")
         _run("/usr/lib/meercata/bin/meercata-package-lifecycle", "preinst-upgrade")
-        sensor = _unit("suricata.service")
-        before = {f"{base}.timer": _unit(f"{base}.timer") for base in TIMERS}
-        if any(v.get("LoadState") != "loaded" or v.get("ActiveState") not in ("active", "inactive")
-               for v in before.values()):
-            raise UpdateError("Review unavailable or transitioning Meercata timers first.")
-        active = [name for name, old in before.items() if old["ActiveState"] == "active"]
-        # Record what to recover even if the host loses power during dpkg.
-        receipt = Path(tempfile.mkdtemp(prefix="meercata-upgrade-", dir="/var/backups"))
-        (receipt / "active-timers").write_text("".join(name + "\n" for name in active))
-        applying = False
+        # Allow cancellation during checks and download. Once services start
+        # pausing, finish restoration even on Ctrl+C or terminal disconnect.
+        saved = {sig: signal.signal(sig, signal.SIG_IGN) for sig in (signal.SIGINT, signal.SIGHUP)}
         try:
-            for name in active:
-                _run("/usr/bin/systemctl", "stop", name)
-            deadline = time.monotonic() + 80
-            for base in TIMERS:
-                while _unit(base + ".service").get("ActiveState") not in ("inactive", "failed"):
-                    if time.monotonic() >= deadline:
-                        raise UpdateError("An existing Meercata worker is still active.")
-                    time.sleep(1)
-            if installed() != current:
-                raise UpdateError("Package changed while waiting for workers.")
-            applying = True
-            _run("/usr/bin/dpkg", "--refuse-downgrade", "--skip-same-version", "--install",
-                 str(package), timeout=180)
-            if installed() != version:
-                raise UpdateError("Unexpected installed version.")
-            applying = False
-            after = _unit("suricata.service")
-            if any(sensor.get(k) != after.get(k) for k in ("MainPID", "InvocationID", "ActiveState")):
-                raise UpdateError("Sensor identity changed. Review capture.")
+            _apply(package, current, version, stdout)
         finally:
-            if applying:
-                raise UpdateError(f"Package installation interrupted. Timers paused for review. "
-                                  f"Prior active timers are listed in {receipt}/active-timers")
-            _resume(before)
+            for sig, handler in saved.items():
+                signal.signal(sig, handler)
+
+
+def reopen_menu() -> None:
+    """Replace the old interpreter after all update locks and files are closed."""
+    env = ENV.copy()
+    for key in ("TERM", "NO_COLOR"):
+        if key in os.environ:
+            env[key] = os.environ[key]
+    os.execve("/usr/bin/python3", ["/usr/bin/python3", "-I", "/usr/bin/meercata", "menu"], env)
 
 
 def run_update(stdin: TextIO, stdout: TextIO, stderr: TextIO, *,
-               expected_digest: str | None = None) -> int:
+               expected_digest: str | None = None,
+               on_installed: Callable[[], None] | None = None) -> int:
     try:
         current = installed()
         print(f"Installed Meercata {current}. Checking {CHANNEL}", file=stdout, flush=True)
@@ -275,15 +413,23 @@ def run_update(stdin: TextIO, stdout: TextIO, stderr: TextIO, *,
             if os.geteuid() != 0 or not stdin.isatty() or not stdout.isatty():
                 print("To install, run sudo /usr/bin/meercata --update in a terminal.", file=stdout)
                 return 0
-            print("Install this update and briefly pause Meercata timers? [y/N] ",
+            print("This closes other Meercata menus and watches, drains workers and briefly stops active "
+                  "IDS capture. Packets during the interruption will be missed.", file=stdout)
+            print("Install this update and restore the previous services? [y/N] ",
                   file=stdout, end="", flush=True)
             if stdin.readline().strip().lower() not in {"yes", "y"}:
                 print("Cancelled. No packages or services changed.", file=stdout)
                 return 0
             package = _download(work, row)
-            _install(package, current, version)
-            print(f"Installed Meercata {version}. Timer states restored.", file=stdout)
-            return 0
+            _install(package, current, version, stdout)
+        print(f"Installed Meercata {version}. Capture and timer states restored.", file=stdout, flush=True)
+        if on_installed is not None:
+            on_installed()
+        return 0
+    except ReviewRequired as exc:
+        print(f"meercata: {exc}", file=stderr)
+        if on_installed is not None:
+            raise SystemExit(3) from None
     except UpdateError as exc:
         print(f"meercata: {exc}", file=stderr)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:

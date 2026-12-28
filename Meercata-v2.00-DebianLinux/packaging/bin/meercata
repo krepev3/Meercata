@@ -4,10 +4,15 @@
 import sys
 
 sys.dont_write_bytecode = True
+# Reproducible Debian builds can give different releases the same timestamp
+# and size. Ignore old timestamp-based .pyc files left by other Python tools.
+sys.pycache_prefix = "/dev/null"
 sys.path.insert(0, "/usr/lib/meercata/python")
 
-from meercata.cli import main
-
-
 if __name__ == "__main__":
+    from meercata.update_sessions import start_session
+
+    start_session()
+    from meercata.cli import main
+
     raise SystemExit(main())

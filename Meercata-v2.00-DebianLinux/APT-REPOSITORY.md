@@ -62,6 +62,10 @@ remote publishing, scheduled installation or system-wide APT source.
 
 ### Check and install
 
+Choose **9 → Update Meercata** on the main menu or run the equivalent
+command below. Opening the menu leaves the repository untouched. The
+private channel and the public GitHub downloads are independent.
+
 ```bash
 meercata --update
 ```
@@ -70,14 +74,45 @@ Regular users can check for updates. In a root terminal, the same command
 offers to install a newer version. From a regular terminal use
 `sudo /usr/bin/meercata --update` for installation. Review the package
 version and digest. Enter accepts the default of no. Piped input and
-noninteractive output are check-only.
+noninteractive output are check-only. An up-to-date result or cancellation
+returns to the menu with capture and timers untouched. On success option 9
+replaces the old menu process with the installed menu in the same terminal.
+The standalone command returns to the shell. Run `meercata --version` for
+the Python version or `dpkg-query -W meercata` for the Debian revision.
 
 APT reads a fresh index with a dedicated Signed-By key at
 `/etc/meercata/updates/archive.gpg`. HTTPS and signature verification,
 a 30-day signed expiry and a single-package simulation precede installation.
-The updater verifies the downloaded size, hash and Debian identity, holds
-the controller lock, waits for workers and restores prior Meercata timers
-after installation. It never enables a disabled timer or replays alerts.
+The updater verifies the downloaded size, hash and Debian identity before
+interrupting services. Dev34 and later use this sequence under the controller lock.
+
+1. Check for passive IDS operation and save the running capture unit and
+   active timers. Active IPS or an ambiguous service state blocks installation.
+2. Pause the timers and allow monitoring, recovery and delivery jobs to finish.
+   Other installed menus and watches exit at idle prompts and read boundaries.
+   Finish any open pairing prompts first. Close older clients manually on the
+   first upgrade. A busy command blocks installation before capture stops.
+3. Stop the running passive sensor and verify shutdown before replacing files.
+   **Packets that arrive while Suricata is stopped cannot be inspected.**
+4. Verify the installed version. Restart the original sensor, wait for systemd
+   readiness and restore the previously active timers. A stopped sensor stays
+   stopped. Boot settings, queued alerts and SEC//OPS are left alone.
+
+The private update command uses the same service sequence. Existing menus
+use the updater version they started with until replaced.
+
+### Recovery
+
+On an interrupted installation, the updater attempts to restore the previous
+distribution Suricata service and leaves timers paused for review. The managed
+engine also requires an intact Meercata package. If capture cannot be confirmed,
+check the reported service immediately. Inspect `dpkg --audit` and the
+`active-sensor` and `active-timers` files in the reported private directory
+under `/var/backups/meercata-upgrade-*`. Resolve package configuration, check
+the previous sensor with `systemctl status`, and restore only the previously
+active timers. Inspect `meercata health` and the delivery journal.
+If a build needs reverting, publish the reviewed previous code under a
+higher revision. The updater refuses downgrades.
 
 ### Public package
 

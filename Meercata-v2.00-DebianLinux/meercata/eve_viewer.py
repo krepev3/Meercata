@@ -11,6 +11,7 @@ from collections import deque
 from pathlib import Path
 from typing import BinaryIO, Iterator
 
+from meercata import update_sessions
 from meercata.pcap_regression import MAX_EVE_LINE_BYTES
 
 MAX_RECENT_ALERTS = 100
@@ -157,6 +158,7 @@ def follow_eve(path: Path) -> Iterator[dict]:
     """Start at EOF, assemble complete bounded JSON lines, and follow rotation."""
     first = True
     while True:
+        update_sessions.checkpoint()
         try:
             source = _open_eve(path)
         except FileNotFoundError:
@@ -173,6 +175,7 @@ def follow_eve(path: Path) -> Iterator[dict]:
                 skipping = source.read(1) != b"\n"
             first = False
             while True:
+                update_sessions.checkpoint()
                 chunk = source.readline(65536)
                 if chunk:
                     if len(partial) + len(chunk) > MAX_EVE_LINE_BYTES:

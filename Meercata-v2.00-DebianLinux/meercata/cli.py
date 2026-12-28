@@ -6,11 +6,10 @@ import argparse
 import json
 import os
 import sys
-import time
 from pathlib import Path
 from typing import Callable, Mapping, Protocol, Sequence, TextIO
 
-from meercata import __version__
+from meercata import __version__, update_sessions
 from meercata.alert_delivery import AlertForwarder
 from meercata.connection_info import connection_info, render_connection
 from meercata.errors import AlertReadError, HealthConfigurationError, IdsOperationError, MeercataError
@@ -246,8 +245,9 @@ def main(
     delivery_factory: Callable[[MeercataPaths], DeliveryProvider] | None = None,
     rules_factory: Callable[[MeercataPaths], RuleProvider] | None = None,
     ids_factory: Callable[[MeercataPaths], IdsService] | None = None,
-    sleeper: Callable[[float], None] = time.sleep,
+    sleeper: Callable[[float], None] = update_sessions.watch_sleep,
     watch_iterations: int | None = None,
+    on_update_installed: Callable[[], None] | None = None,
 ) -> int:
     stdout = stdout or sys.stdout
     stderr = stderr or sys.stderr
@@ -262,7 +262,10 @@ def main(
                 return 2
             from meercata.signed_update import run_update
 
-            return run_update(stdin, stdout, stderr)
+            if selected_paths != MeercataPaths.production():
+                print("meercata: updates require the installed system", file=stderr)
+                return 3
+            return run_update(stdin, stdout, stderr, on_installed=on_update_installed)
         if arguments.command == "menu" or (
             arguments.command is None and stdin.isatty() and stdout.isatty()
         ):
@@ -280,9 +283,11 @@ def main(
                     rules_factory=rules_factory, sleeper=sleeper,
                     ids_factory=ids_factory,
                     watch_iterations=watch_iterations,
+                    on_update_installed=menu.update_installed,
                 )
 
-            return TerminalMenu(selected_paths, invoke, stdin, stdout, stderr).run()
+            menu = TerminalMenu(selected_paths, invoke, stdin, stdout, stderr)
+            return menu.run()
         if arguments.command == "paths":
             return _show_paths(selected_paths, arguments.as_json, stdout)
         if arguments.command == "ids":

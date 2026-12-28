@@ -374,7 +374,10 @@ def _validate_tmpfiles_policy(root: Path) -> None:
         raise QualificationError("tmpfiles policy mode or ownership is invalid")
     if observed_acls != expected_acls:
         raise QualificationError("tmpfiles service traversal ACL is invalid")
-    if observed_files != {"/run/meercata/controller.lock": ("0660", "root", "meercata-operators")}:
+    if observed_files != {
+        "/run/meercata/controller.lock": ("0660", "root", "meercata-operators"),
+        "/run/meercata-update.lock": ("0644", "root", "root"),
+    }:
         raise QualificationError("tmpfiles controller lock ownership or mode is invalid")
 
 

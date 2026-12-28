@@ -2,6 +2,34 @@
 
 All notable v2 changes are recorded here. Entries must state the scope, affected production requirement, verification performed, and rollback or compatibility impact.
 
+## 2026-12-28 — Dev34 revision 2, public Debian build
+
+- Package the dev34 update client with the public documentation and
+  isolated test fixtures. Operators supply their own signing infrastructure.
+- Preserve the sensor configuration and queue formats from revision 1.
+  Compare independent package builds and verify the installer checksum.
+
+## 2026-12-28 — Dev34, coordinated signed updates
+
+- Drain Meercata workers and installed CLI sessions before replacing code.
+  Stop the running passive IDS for installation, check its readiness on
+  restart and restore the prior timers. Preserve boot settings and queue data.
+- Reopen the installed menu after option 9 succeeds. Standalone updates
+  return to the shell. A package failure leaves timers paused for review.
+- Exercise shutdown ordering, busy sessions, service failure and menu
+  replacement in isolation. Older clients require manual exit on the first
+  upgrade. Reverting the updater requires a newly signed higher revision.
+
+## 2026-12-28 — Dev33, signed updates in the main menu
+
+- Route option 9 through the existing signed updater. Keep options 1–8
+  unchanged and close the old menu only after successful installation.
+- Ignore stale timestamp-based bytecode in the installed CLI. Reproduce the
+  equal-size, equal-timestamp upgrade case in an isolated launcher test.
+- Test check-only access, confirmation, cancellation and interrupted checks.
+  The private repository, timer policy, configuration and queue formats
+  remain compatible.
+
 ## 2026-12-27 — Dev32 revision 2, public Debian build
 
 - Publish the dev32 sensor, tests and documentation with example receiver

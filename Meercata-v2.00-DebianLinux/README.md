@@ -4,6 +4,14 @@ Meercata v2.00 is the production-hardening track for the Python Suricata control
 
 ## Current status
 
+**Dev34 reopens the updated menu automatically.** Select **9 → Update
+Meercata** to check the signed private channel. Confirm a newer version in
+a root terminal. After verifying the download, Meercata pauses its timers,
+waits for workers, closes idle menus and watches, then stops the running
+passive IDS. **Packets during the interruption are missed.** After installation
+it checks Suricata readiness, restores previously running timers and opens
+the new menu in the same terminal. See [updates and recovery](APT-REPOSITORY.md#check-and-install).
+
 **Dev32 adds automatic IDS forwarding controls.** Open **2 → 9** to see the
 current schedule. Use **6** to pause before changing sensors, **7** to check
 the destination and resume delivery, and **8** for details. Menu **5** still

@@ -19,7 +19,7 @@ chmod 0440 packaging/sudoers.d/meercata
 python3 -m meercata.debian_package "$(mktemp -d)"
 ```
 
-Dev32 uses Debian revision 2 for the public build. Maintainers can pass
+Dev34 uses Debian revision 2 for the public build. Maintainers can pass
 `--revision R` to build a different revision in a new output directory.
 
 The project version `2.0.0.devN` maps to Debian version `2.0.0~devN-R`, where `R` is the bounded positive packaging revision. The pre-release `~devN` ordering keeps development packages below a future final `2.0.0` package.

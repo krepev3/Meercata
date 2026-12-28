@@ -12,7 +12,7 @@ import os
 from typing import Callable, Sequence, TextIO
 from uuid import UUID
 
-from meercata import __version__
+from meercata import __version__, update_sessions
 from meercata.errors import MeercataError
 from meercata.eve_viewer import follow_eve, format_event
 from meercata.health_config import load_health_config
@@ -68,6 +68,7 @@ class TerminalMenu:
         self.stderr = stderr
         self.last_health = "NOT CHECKED (select Check requirements / health)"
         self.last_service = "NOT CHECKED"
+        self.updated = False
         self.terminal = stdout.isatty() and os.environ.get("TERM", "dumb") != "dumb"
         self.color = self.terminal and "NO_COLOR" not in os.environ
 
@@ -82,6 +83,7 @@ class TerminalMenu:
                 ("Configuration / paths (read-only)", lambda: self._perform(self._configuration)),
                 ("Check requirements / health", self._health),
                 ("Transactions / recovery", self._transactions),
+                ("Update Meercata (signed repository)", self._command("--update")),
             ), root=True)
         except EOFError:
             self._print("\nInput closed. Bye.")
@@ -89,14 +91,29 @@ class TerminalMenu:
         except KeyboardInterrupt:
             self._print("\nBye.")
             return 130
+        if self.updated:
+            from meercata.signed_update import reopen_menu
+
+            try:
+                reopen_menu()
+            except OSError:
+                self._print("[ERR] Cannot reopen the updated menu. Run /usr/bin/meercata menu.")
+                return 3
+            return 0
         self._print("Bye.")
         return 0
+
+    def update_installed(self) -> None:
+        """End the old Python session once the installed files have changed."""
+        self.updated = True
+        self._print("Update complete. Opening the new Meercata menu...")
 
     def _print(self, value: object = "") -> None:
         print(_plain(value), file=self.stdout, flush=True)
 
     def _read(self, prompt: str) -> str:
         print(prompt, end="", file=self.stdout, flush=True)
+        update_sessions.wait_for_input(self.stdin)
         value = self.stdin.readline()
         if value == "":
             raise EOFError
@@ -124,7 +141,7 @@ class TerminalMenu:
 
     def _menu(self, title: str, items: Sequence[tuple[str, Action]], *, root: bool = False,
               summary: Callable[[], str] | None = None) -> None:
-        while True:
+        while not self.updated:
             self._header(title)
             if summary:
                 self._print(summary() + "\n")
@@ -159,6 +176,8 @@ class TerminalMenu:
             self._print("[ERR] Access denied. This action needs the installed service/operator permissions.")
         except (MeercataError, OSError, ValueError) as exc:
             self._print(f"[ERR] {exc}")
+        if self.updated:
+            return
         try:
             self._read("\nPress Enter to continue...")
         except KeyboardInterrupt:
@@ -179,7 +198,7 @@ class TerminalMenu:
         if code == 3:
             self._print("Check configuration, installed permissions, and the reported error.")
         elif code == 130:
-            self._print("Watch stopped.")
+            self._print("Update interrupted." if tuple(argv) == ("--update",) else "Watch stopped.")
 
     def _command(self, *argv: str, confirmation: str | None = None, pretty: bool = False) -> Action:
         return lambda: self._perform(lambda: self._execute(argv, pretty=pretty), confirmation)

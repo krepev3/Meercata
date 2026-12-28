@@ -1,4 +1,4 @@
-.TH MEERCATA 1 "2026-12-27" "Meercata v2" "User Commands"
+.TH MEERCATA 1 "2026-12-28" "Meercata v2" "User Commands"
 .SH NAME
 meercata \- transactional CLI-only control plane for Suricata
 .SH SYNOPSIS
@@ -32,9 +32,13 @@ credential and capture interface without sending an alert.
 .TP
 .B \-\-update
 Check the private signed HTTPS repository for a newer Meercata package.
+Main menu option 9 runs the same check and opens the new menu on success.
 Only an interactive root session can confirm installation. The default is
-to decline. Meercata timers pause during installation. An interrupted package
-installation requires administrator review before resuming timers.
+to decline. After verifying the download, the updater pauses timers, drains
+workers, closes idle menus and watches, and stops the running passive sensor.
+Packets during the interruption are missed.
+It verifies sensor readiness before restoring previously active timers.
+An interrupted installation requires administrator review before resuming timers.
 See /usr/share/doc/meercata/APT-REPOSITORY.md for setup and maintenance.
 .TP
 .B menu
