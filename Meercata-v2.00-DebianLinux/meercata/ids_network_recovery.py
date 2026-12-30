@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import copy
 from dataclasses import asdict, dataclass
 import json
@@ -34,7 +35,10 @@ class CaptureVerificationError(IdsOperationError):
     """Keep bounded diagnostics when a recovery cannot pass its health gate."""
 
     def __init__(self, observation):
-        super().__init__("new capture did not verify with advancing zero-drop samples")
+        message = "new capture did not verify with advancing zero-drop samples"
+        if observation.get("reason") == "stream-gaps-degraded":
+            message = "new capture did not verify because TCP reassembly gaps remained degraded"
+        super().__init__(message)
         self.observation = observation
 
 
@@ -57,6 +61,7 @@ class RecoveryLimits:
     cooldown_seconds: float = 300
     maximum_restarts_per_hour: int = 2
     verification_seconds: float = 90
+    stream_gap_grace_seconds: float = 120
 
 
 @dataclass(frozen=True)
@@ -477,7 +482,7 @@ class NetworkRecovery:
             after = backend.runtime()
             if not running(after) or identity(after) == identity(before):
                 raise IdsOperationError("try-restart did not produce a new active sensor")
-            verified = self.verify_capture(after, config, backend, fingerprints)
+            verified = self.verify_capture(after, config, backend, fingerprints, Link(**state["link"]))
             receipt.update(phase="verified", after=identity(after), verification=verified)
             _atomic_json_write(receipt_file, receipt, self.directory, mode=0o600)
             self.log("ids.network_recovery.verified", receipt)
@@ -495,15 +500,29 @@ class NetworkRecovery:
             self.log("ids.network_recovery.failed", receipt)
             raise
 
-    def verify_capture(self, expected, config, backend, fingerprints):
+    def verify_capture(self, expected, config, backend, fingerprints, expected_link):
         deadline = self.clock() + self.limits.verification_seconds
-        previous, previous_decoder = None, None
+        recent = deque()
+        window = self.limits.maximum_sample_gap_seconds
+        grace_used = False
+        progressing = False
         last_observation = {"reason": "startup-grace", "expected_pid": expected["MainPID"]}
-        while self.clock() < deadline:
+        while True:
+            now = self.clock()
+            if now >= deadline:
+                # A cumulative TCP gap warning can outlast the restart window.
+                # Give only proven, loss-free capture one extra observation window.
+                if (grace_used or not progressing or not any(row[2] for row in recent)
+                        or now - recent[-1][0].at > window
+                        or now >= deadline + self.limits.stream_gap_grace_seconds):
+                    break
+                grace_used = True
+                deadline += self.limits.stream_gap_grace_seconds
             current = backend.runtime()
             if not running(current) or identity(current) != identity(expected):
                 raise IdsOperationError("sensor changed during capture verification")
-            if not backend.link(config.interface).up or self.fingerprints() != fingerprints:
+            if (not expected_link.up or backend.link(config.interface) != expected_link
+                    or self.fingerprints() != fingerprints):
                 raise IdsOperationError("link/configuration changed during capture verification")
             if self.clock() - current["started_boot_seconds"] < self.limits.startup_grace_seconds:
                 self.sleeper(1)
@@ -527,19 +546,53 @@ class NetworkRecovery:
                 ][:20],
                 "sample": asdict(sample) if sample is not None else None,
                 "decoder_packets": decoder,
+                "stream_gap_grace_used": grace_used,
             }
-            if (report.get("status") == "healthy" and report.get("exit_code") == 0
-                    and sample is not None and sample.drops == 0):
+            unhealthy = last_observation["unhealthy_checks"]
+            stream = checks.get("stream_gaps", {})
+            observed = stream.get("observed")
+            gaps = observed.get("gaps") if isinstance(observed, dict) else None
+            healthy = (report.get("status") == "healthy" and report.get("exit_code") == 0
+                       and not unhealthy and stream.get("status") == "healthy"
+                       and type(gaps) is int and gaps >= 0)
+            gap_only = (report.get("status") == "degraded" and report.get("exit_code") == 1
+                        and len(unhealthy) == 1 and unhealthy[0]["id"] == "stream_gaps"
+                        and unhealthy[0]["status"] == "degraded" and type(gaps) is int and gaps > 0)
+            if gap_only:
+                last_observation["reason"] = "stream-gaps-degraded"
+            if grace_used and self.clock() >= deadline:
+                break
+            if (healthy or gap_only) and sample is not None and sample.drops == 0:
                 if type(decoder) is not int or decoder < 0:
                     raise IdsOperationError("verification lacks decoder packet counters")
-                if (previous and sample.source == previous.source and sample.packets > previous.packets
-                        and decoder > previous_decoder):
-                    return {"status": "healthy", "first": asdict(previous), "last": asdict(sample),
-                            "first_decoder_packets": previous_decoder, "last_decoder_packets": decoder}
-                previous, previous_decoder = sample, decoder
+                if recent:
+                    last, last_decoder, _ = recent[-1]
+                    if (sample.source != last.source or sample.packets < last.packets
+                            or decoder < last_decoder or sample.at <= last.at):
+                        raise CaptureVerificationError(last_observation)
+                recent.append((sample, decoder, gap_only))
+                while sample.at - recent[0][0].at > window:
+                    recent.popleft()
+                progressing = sample.packets > recent[0][0].packets and decoder > recent[0][1]
             else:
-                previous, previous_decoder = None, None
-            self.sleeper(5)
+                recent.clear()
+                progressing = False
+            if grace_used and not progressing:
+                break
+            if healthy and len(recent) >= 2:
+                previous, previous_decoder, previous_warning = recent[-2]
+                if not previous_warning and sample.packets > previous.packets and decoder > previous_decoder:
+                    final = backend.runtime()
+                    if (not running(final) or identity(final) != identity(expected)
+                            or backend.link(config.interface) != expected_link
+                            or self.fingerprints() != fingerprints):
+                        raise IdsOperationError("sensor, link or configuration changed at verification")
+                    if self.clock() >= deadline:
+                        continue
+                    return {"status": "healthy", "first": asdict(previous), "last": asdict(sample),
+                            "first_decoder_packets": previous_decoder, "last_decoder_packets": decoder,
+                            "stream_gap_grace_used": grace_used}
+            self.sleeper(max(0, min(5, deadline - self.clock())))
         raise CaptureVerificationError(last_observation)
 
     def status(self):

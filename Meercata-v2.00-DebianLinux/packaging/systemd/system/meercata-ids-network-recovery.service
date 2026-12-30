@@ -6,7 +6,8 @@ After=network.target
 [Service]
 Type=oneshot
 ExecStart=/usr/lib/meercata/bin/meercata-ids-network-recovery check
-TimeoutStartSec=300
+# Allow the bounded restart (170 s), verification (90 + 120 s) and preflight.
+TimeoutStartSec=420
 TimeoutStopSec=15
 KillMode=control-group
 OOMPolicy=stop

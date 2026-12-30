@@ -8,6 +8,13 @@ Set `max_priority = 3` under `[alert_forwarding]` to include P1, P2 and P3.
 The default cutoff is P2. Use [IDS alert delivery](IDS-ALERT-DELIVERY.md)
 to configure the sender and schedule.
 
+## Optional capture and network reports
+
+With a compatible receiver, enable [capture reporting](IDS-ALERT-DELIVERY.md#capture-reporting)
+to see the recent drop rate and report freshness for each sensor. Sharing
+[interface network details](IDS-ALERT-DELIVERY.md#interface-network-details)
+requires a separate opt-in for the selected HTTPS endpoint.
+
 ## Manage forwarding
 
 Before changing an existing registration, use **2 → 9 → 6** in a root

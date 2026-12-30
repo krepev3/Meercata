@@ -70,6 +70,25 @@ are refused. The guard takes the controller mutation lock, rejects unfinished
 authoritative transactions and conflicting listeners/firewall state, and
 verifies the installed payload and expected unit before a fixed try-restart.
 
+## Verification after a restart
+
+Dev35 keeps the normal 90-second verification period. A cumulative TCP
+reassembly gap warning may take longer to clear, even when the restarted
+sensor is capturing with zero drops. The guard can extend observation once,
+for at most 120 more seconds, when this is the only required warning and
+both capture and decoder counters are advancing within the last 30 seconds.
+The new sensor must have zero capture drops. The guard holds the controller
+lock during verification. The systemd job timeout is 420 seconds to allow
+for preflight, the restart and up to 210 seconds of verification.
+
+Success still requires two consecutive healthy reports with both counters
+advancing and zero drops. The guard rechecks the service identity, interface
+index, carrier changes and configuration before accepting recovery. A new
+drop, stalled counters, a different fault or a changed link during the
+extension requires operator review. Persistent warnings time out. The
+verification record includes `stream_gap_grace_used`. The extension
+does not authorize another restart or clear a pending review.
+
 ## Administrator controls
 
 Package installation enables and starts no guard. The separate opt-in file is

@@ -78,6 +78,8 @@ def prerm_remove() -> dict[str, Any]:
         _run("package.network-recovery-stop",
              ("/usr/bin/systemctl", "stop", "meercata-ids-network-recovery.service"))
         _run("package.ids-disable", ("/usr/bin/systemctl", "disable", "--now", "meercata-suricata-ids.service"))
+        _run("package.capture-report-disable", ("/usr/bin/systemctl", "disable", "--now", "meercata-capture-report.timer"))
+        _run("package.capture-report-stop", ("/usr/bin/systemctl", "stop", "meercata-capture-report.service"))
         _run("package.alert-delivery-disable", ("/usr/bin/systemctl", "disable", "--now", "meercata-alert-delivery.timer"))
         _run("package.alert-delivery-stop", ("/usr/bin/systemctl", "stop", "meercata-alert-delivery.service"))
         _run(

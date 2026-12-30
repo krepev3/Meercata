@@ -8,7 +8,7 @@
   "properties": {
     "schema_version": { "const": 1 },
     "status": { "const": "monitoring-qualified" },
-    "project_version": { "enum": ["2.0.0.dev22", "2.0.0.dev24", "2.0.0.dev25", "2.0.0.dev26", "2.0.0.dev27", "2.0.0.dev28", "2.0.0.dev29", "2.0.0.dev30", "2.0.0.dev31", "2.0.0.dev32", "2.0.0.dev33", "2.0.0.dev34"] },
+    "project_version": { "enum": ["2.0.0.dev22", "2.0.0.dev24", "2.0.0.dev25", "2.0.0.dev26", "2.0.0.dev27", "2.0.0.dev28", "2.0.0.dev29", "2.0.0.dev30", "2.0.0.dev31", "2.0.0.dev32", "2.0.0.dev33", "2.0.0.dev34", "2.0.0.dev35", "2.0.0.dev36", "2.0.0.dev37"] },
     "checks": {
       "type": "array",
       "minItems": 7,

@@ -1,0 +1,32 @@
+[Unit]
+Description=Report passive IDS capture counters to the paired SEC//OPS receiver
+Documentation=file:/usr/share/doc/meercata/IDS-ALERT-DELIVERY.md
+Requisite=meercata-alert-delivery.timer
+After=meercata-alert-delivery.timer
+PartOf=meercata-capture-report.timer
+
+[Service]
+Type=oneshot
+User=meercata
+Group=meercata
+ExecStart=/usr/bin/meercata alert-delivery capture-report --json
+UMask=0077
+TimeoutStartSec=9s
+TimeoutStopSec=3s
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+# Like meercata-health, use the account's read-only socket helper.
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_DAC_OVERRIDE CAP_AUDIT_WRITE

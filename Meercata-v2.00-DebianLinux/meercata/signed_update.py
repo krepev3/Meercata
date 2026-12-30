@@ -25,7 +25,7 @@ KEY = Path("/etc/meercata/updates/archive.gpg")
 LOCK = Path("/run/meercata/controller.lock")
 TIMERS = (
     "meercata-monitor", "meercata-monitor-freshness", "meercata-ids-network-recovery",
-    "meercata-alert-delivery", "meercata-monitor-delivery", "meercata-monitor-delivery-health",
+    "meercata-alert-delivery", "meercata-capture-report", "meercata-monitor-delivery", "meercata-monitor-delivery-health",
     "meercata-health",
 )
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+~dev[0-9]+-[1-9][0-9]{0,2}")

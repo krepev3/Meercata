@@ -237,7 +237,8 @@ def qualify(confirmation):
             if receipt["phase"] == "operator-review-required":
                 raise RuntimeError("installed recovery failed: " + receipt.get("error", ""))
             return receipt if receipt["phase"] == "verified" else None
-        receipt = wait_for(verified, 120)
+        # Allow the full systemd guard timeout, including TCP gap verification.
+        receipt = wait_for(verified, 420)
         after = unit("suricata.service")
         if before["InvocationID"] == after["InvocationID"]:
             raise RuntimeError("the installed guard did not restart its sensor")

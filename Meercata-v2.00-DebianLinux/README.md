@@ -4,6 +4,20 @@ Meercata v2.00 is the production-hardening track for the Python Suricata control
 
 ## Current status
 
+**Dev37 adds optional network details for each sensor.** Select the external
+network globe in SEC//OPS to see the capture link, IP prefixes, gateways and
+DNS servers. [Enable sharing for one HTTPS receiver](IDS-ALERT-DELIVERY.md#interface-network-details).
+
+**Dev36 reports packet capture drop rates to SEC//OPS.** Paired passive IDS
+sensors can send counters every ten seconds. The Honeypot dashboard shows
+recent loss and the total since Suricata started. See [capture reporting](IDS-ALERT-DELIVERY.md#capture-reporting).
+
+**Dev35 gives recovering IDS capture more time to prove it is healthy.**
+After a network interruption, the opt-in guard can wait up to two extra
+minutes if capture and decoding advance without drops and the only warning
+is TCP reassembly gaps. It still requires two healthy samples and keeps
+the same restart limits. See [network recovery](IDS-NETWORK-RECOVERY.md#verification-after-a-restart).
+
 **Dev34 reopens the updated menu automatically.** Select **9 → Update
 Meercata** to check the signed private channel. Confirm a newer version in
 a root terminal. After verifying the download, Meercata pauses its timers,
@@ -364,8 +378,12 @@ Suricata + kernel packet-processing data plane
 
 ## Development verification
 
+Prepare [packaging permissions](NATIVE-DEBIAN.md#build-interface) first.
+Use a fresh temporary directory outside the checkout for the isolated
+package and permission tests.
+
 ```bash
-python3 -m pytest -q
+python3 -m pytest -q --basetemp="$(mktemp -d)"
 python3 -m meercata --version
 python3 -m meercata paths --json
 python3 -m meercata health --json

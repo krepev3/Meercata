@@ -168,6 +168,8 @@ def test_removal_stops_ips_target_before_health_and_removes_sudoers(
         "package.network-recovery-disable",
         "package.network-recovery-stop",
         "package.ids-disable",
+        "package.capture-report-disable",
+        "package.capture-report-stop",
         "package.alert-delivery-disable",
         "package.alert-delivery-stop",
         "package.ips-disable",
@@ -183,7 +185,9 @@ def test_removal_stops_ips_target_before_health_and_removes_sudoers(
         "package.health-stop",
     ]
     assert calls[2][1][-1] == "meercata-suricata-ids.service"
-    assert calls[5][1][-1] == "meercata-ips.target"
+    assert calls[3][1][-1] == "meercata-capture-report.timer"
+    assert calls[4][1][-1] == "meercata-capture-report.service"
+    assert calls[7][1][-1] == "meercata-ips.target"
     assert result["ips_target_stopped"] is True
     assert result["monitor_timer_stopped"] is True
     assert result["monitor_delivery_timer_stopped"] is True

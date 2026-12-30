@@ -125,7 +125,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     forwarding = commands.add_parser("alert-delivery", help="forward IDS detections through the durable HTTPS outbox")
     forwarding_commands = forwarding.add_subparsers(dest="forwarding_command", required=True)
-    for name in ("collect", "run", "deliver", "status", "health", "dead-letters", "resync", "retry", "connection"):
+    for name in ("collect", "run", "deliver", "status", "health", "dead-letters", "resync", "retry", "connection", "capture-report"):
         action = forwarding_commands.add_parser(name)
         action.add_argument("--json", action="store_true", dest="as_json")
         if name == "dead-letters":
@@ -362,6 +362,11 @@ def main(
             if arguments.forwarding_command == "pair":
                 from meercata.pairing import run_pairing
                 return run_pairing(selected_paths, arguments.action, stdin, stdout)
+            if arguments.forwarding_command == "capture-report":
+                from meercata.capture_report import send_capture
+                value = send_capture(selected_paths, health_factory or HealthService.from_paths)
+                print(json.dumps(value, sort_keys=True), file=stdout)
+                return 0
             if arguments.forwarding_command == "connection":
                 value = connection_info(selected_paths, show_token=arguments.show_token)
                 print(json.dumps(value, sort_keys=True, allow_nan=False) if arguments.as_json

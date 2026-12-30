@@ -224,3 +224,58 @@ full-ruleset capacity and extended soak remain deployment acceptance gates.
 The separate [installed VM procedure](IDS-ALERT-DELIVERY-VM.md) qualifies the stock
 worker, repeated timer firings/reactivation, least-privilege access, retention,
 bounded ENOSPC, real detection delivery and reboot against a pinned package.
+
+## Capture reporting
+
+Dev36 can send a current AF_PACKET sample to the paired SEC//OPS Honeypot
+API every ten seconds. Enable this separately on a sensor with active automatic
+alert forwarding and a receiver supporting `POST /api/honeypot/meercata/capture`.
+
+    systemctl enable --now meercata-capture-report.timer
+    systemctl status meercata-capture-report.timer
+    journalctl -u meercata-capture-report.service -n 10
+
+Use `systemctl disable --now meercata-capture-report.timer` to turn off
+capture reporting alone. The enabled timer follows the alert delivery timer
+on pause and resume. A package install does not turn on either timer.
+The worker runs as meercata, uses the existing read-only health socket
+helper, and reads the current paired key and TLS settings on each invocation.
+To send one sample manually, run `meercata alert-delivery capture-report --json`
+as the service account. Keep the sensor clock synchronized with SEC//OPS.
+
+The receiver derives the sensor name from the key and checks the interface.
+Only the newest reading matters. A failed report is skipped and the next
+scheduled sample is fresh. This channel does not queue alerts, acknowledge
+deliveries, change capture settings or affect the normal one-minute batches.
+After a restart or a missing interval the first sample establishes a baseline.
+The dashboard distinguishes idle capture, unavailable counters, missing
+reports and stale data from measured zero loss. Drop percentage uses the
+change in AF_PACKET drops divided by the change in the packet counter, which
+includes drops. TCP stream gaps and carrier signal quality are separate.
+
+### Interface network details
+
+Dev37 can add network settings to the same private capture report. Upgrade
+SEC//OPS to support the optional `network` object first. Older receivers reject
+unexpected fields. The opt-in belongs to the capture worker. Set the following
+in `/etc/systemd/system/meercata-capture-report.service.d/50-network.conf`,
+using the exact configured HTTPS event endpoint for the trusted receiver.
+
+    [Service]
+    Environment="MEERCATA_CAPTURE_NETWORK_ENDPOINT=https://receiver.example/api/honeypot/meercata/events"
+
+Run `systemctl daemon-reload`. The next scheduled worker reads this setting.
+An absent or mismatched value preserves the original counter-only report.
+To stop sharing network settings, remove just this drop-in and reload systemd.
+This leaves alert forwarding and capture active.
+
+Open the external network globe in Honeypot and choose a sensor. The sender
+reads only the configured interface. It uses sysfs for link state and type,
+iproute2 for up to two addresses with prefixes per family and a default
+gateway per family from the main table, and NetworkManager for up to four
+per-link DNS servers. No host-wide resolver fallback, DNS queries, public
+IP lookups, SSIDs, MAC fields or Wi-Fi secrets are sent. IPv6 addresses
+may themselves contain device identifiers. Missing data is shown separately
+from a down link. Settings describe local configuration and cannot establish
+Internet or DNS reachability. Only fresh reports expose these fields to the
+administrator. They do not enter the alert queue or event database.

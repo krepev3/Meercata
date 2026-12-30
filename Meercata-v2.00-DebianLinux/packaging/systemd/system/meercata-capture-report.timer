@@ -1,0 +1,13 @@
+[Unit]
+Description=Report Meercata packet capture counters to SEC//OPS every ten seconds
+PartOf=meercata-alert-delivery.timer
+After=meercata-alert-delivery.timer
+
+[Timer]
+OnActiveSec=2s
+OnUnitActiveSec=10s
+AccuracySec=250ms
+Unit=meercata-capture-report.service
+
+[Install]
+WantedBy=meercata-alert-delivery.timer

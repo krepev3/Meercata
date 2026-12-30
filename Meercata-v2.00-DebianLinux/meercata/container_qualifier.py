@@ -103,6 +103,8 @@ class DisposableContainerQualifier:
                 "meercata-suricata-ids.service",
                         "meercata-alert-delivery.service",
                         "meercata-alert-delivery.timer",
+                        "meercata-capture-report.service",
+                        "meercata-capture-report.timer",
                 "meercata-ips-activate.service",
                 "meercata-ips-guard.service",
                 "meercata-ips.target",

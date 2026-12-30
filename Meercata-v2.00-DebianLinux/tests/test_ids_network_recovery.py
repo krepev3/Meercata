@@ -179,6 +179,7 @@ def health(runtime, packets, drops, *, healthy=True):
          "observed": {"packets": packets, "drops": drops, "source": "iface-stat"}},
         {"id": "packet_progress", "status": "healthy", "required": True,
          "observed": {"packets": packets - drops}},
+        {"id": "stream_gaps", "status": "healthy", "required": True, "observed": {"gaps": 0}},
     ]
     return {"mode": "ids", "status": "healthy" if healthy else "critical",
             "exit_code": 0 if healthy else 2, "checks": checks}
@@ -438,8 +439,8 @@ def test_stream_gap_blocks_recovery_even_when_capture_drops_are_zero(fixture):
         report = original()
         if f.backend.restarts:
             report.update(status="degraded", exit_code=1)
-            report["checks"].append({"id": "stream_gaps", "status": "degraded",
-                                     "summary": "TCP reassembly gap rate is 0.029709%"})
+            report["checks"][-1] = {"id": "stream_gaps", "status": "degraded",
+                                    "summary": "TCP reassembly gap rate is 0.029709%"}
         return report
 
     f.backend.health = stream_gap
@@ -616,3 +617,137 @@ def test_persistent_loss_count_cannot_outlive_its_evidence():
     state["bad"] = 3
     with pytest.raises(IdsOperationError, match="does not match its evidence"):
         validate_state(state)
+
+
+def gap_warning(report, *, status="degraded", gaps=5):
+    report.update(status=status, exit_code=1 if status == "degraded" else 2)
+    stream = next(c for c in report["checks"] if c["id"] == "stream_gaps")
+    stream.update(status=status, observed={"gaps": gaps},
+                  summary="TCP reassembly gap rate exceeds threshold")
+    return report
+
+
+def test_transient_stream_gap_warning_gets_time_but_requires_two_healthy_samples(fixture):
+    f = fixture
+    original = f.backend.health
+    healthy_samples = []
+
+    def health_during_restart():
+        report = original()
+        if f.backend.restarts:
+            age = f.clock["now"] - f.backend.started
+            if age < 170:
+                return gap_warning(report)
+            healthy_samples.append(age)
+        return report
+
+    f.backend.health = health_during_restart
+    report = drive(f)
+    assert report["status"] == "recovered"
+    assert healthy_samples == [170, 175]
+    assert report["verification"]["stream_gap_grace_used"] is True
+    assert report["verification"]["first"]["at"] == f.backend.started + 170
+    assert report["verification"]["last"]["at"] == f.backend.started + 175
+    assert f.backend.restarts == 1
+    assert f.guard.load()["pending"] is None
+    assert len(f.guard.load()["attempts"]) == 1
+
+
+@pytest.mark.parametrize("problem", ["critical", "loss", "stalled", "other", "unknown", "missing"])
+def test_stream_gap_grace_requires_confirmed_progress_and_no_other_blocker(fixture, problem):
+    f = fixture
+    original = f.backend.health
+
+    def blocked():
+        report = original()
+        if f.backend.restarts:
+            gap_warning(report, status="critical" if problem == "critical" else "degraded")
+            if problem == "other":
+                report["checks"].append({"id": "process_resources", "status": "degraded"})
+            if problem == "unknown":
+                report["checks"][-1].update(status="unknown")
+            if problem == "missing":
+                report["checks"][-1].pop("observed")
+        return report
+
+    f.backend.decoder_stalled = problem == "stalled"
+    f.backend.verification_loss = problem == "loss"
+    f.backend.health = blocked
+    with pytest.raises(IdsOperationError, match="did not verify"):
+        drive(f)
+    assert f.clock["now"] - f.backend.started == LIMITS.verification_seconds
+    assert f.guard.check()["status"] == "operator-review-required"
+    assert f.backend.restarts == 1
+
+
+def test_persistent_stream_gap_grace_is_bounded_and_audited(fixture):
+    f = fixture
+    original = f.backend.health
+    f.backend.health = lambda: gap_warning(original()) if f.backend.restarts else original()
+    with pytest.raises(IdsOperationError, match="did not verify"):
+        drive(f)
+    assert f.clock["now"] - f.backend.started == 210
+    state = f.guard.load()
+    receipt = json.loads((f.guard.directory / (state["pending"] + ".json")).read_text())
+    assert receipt["phase"] == "operator-review-required"
+    assert receipt["verification_last_observation"]["stream_gap_grace_used"] is True
+    assert f.guard.check()["status"] == "operator-review-required"
+    assert f.backend.restarts == 1
+
+
+@pytest.mark.parametrize("problem", ["drops", "link-replaced", "stalled", "counter-reset", "health",
+                                     "missing-stream-check"])
+def test_stream_gap_grace_ends_when_evidence_becomes_unsafe(fixture, problem):
+    f = fixture
+    original = f.backend.health
+
+    def trouble():
+        if not f.backend.restarts:
+            return original()
+        if f.clock["now"] - f.backend.started >= 95:
+            if problem == "drops":
+                f.backend.verification_loss = True
+            if problem == "link-replaced":
+                f.backend.link_value = Link(True, 99, 2)
+            if problem == "stalled":
+                f.backend.packets -= 100
+            if problem == "counter-reset":
+                f.backend.packets = 0
+            if problem == "missing-stream-check":
+                report = original()
+                report["checks"] = [c for c in report["checks"] if c["id"] != "stream_gaps"]
+                return report
+            if problem == "health":
+                report = original()
+                report.update(status="critical", exit_code=2)
+                next(c for c in report["checks"] if c["id"] == "disk")["status"] = "critical"
+                return report
+        return gap_warning(original())
+
+    f.backend.health = trouble
+    with pytest.raises(IdsOperationError):
+        drive(f)
+    assert 95 <= f.clock["now"] - f.backend.started <= 130
+    assert f.guard.check()["status"] == "operator-review-required"
+    assert f.backend.restarts == 1
+
+
+def test_late_healthy_reply_cannot_extend_the_hard_deadline(fixture):
+    f = fixture
+    original = f.backend.health
+
+    def delayed():
+        report = original()
+        if f.backend.restarts:
+            age = f.clock["now"] - f.backend.started
+            if age < 200:
+                return gap_warning(report)
+            if age == 205:
+                f.clock["now"] += 6
+        return report
+
+    f.backend.health = delayed
+    with pytest.raises(IdsOperationError, match="did not verify"):
+        drive(f)
+    assert f.guard.check()["status"] == "operator-review-required"
+    assert f.backend.restarts == 1

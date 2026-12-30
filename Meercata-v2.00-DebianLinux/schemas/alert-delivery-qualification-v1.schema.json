@@ -18,7 +18,7 @@
       "const": 1
     },
     "project_version": {
-      "enum": ["2.0.0.dev27", "2.0.0.dev28", "2.0.0.dev29", "2.0.0.dev30", "2.0.0.dev31", "2.0.0.dev32", "2.0.0.dev33", "2.0.0.dev34"]
+      "enum": ["2.0.0.dev27", "2.0.0.dev28", "2.0.0.dev29", "2.0.0.dev30", "2.0.0.dev31", "2.0.0.dev32", "2.0.0.dev33", "2.0.0.dev34", "2.0.0.dev35", "2.0.0.dev36", "2.0.0.dev37"]
     },
     "status": {
       "const": "alert-delivery-local-qualified"

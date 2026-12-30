@@ -83,7 +83,9 @@ class ProductionPackageBuilder:
                 "ips-lifecycle-launcher",
             ),
             ("packaging/systemd/system/meercata-alert-delivery.service", "/usr/lib/systemd/system/meercata-alert-delivery.service", 0o644, "systemd-unit"),
+            ("packaging/systemd/system/meercata-capture-report.service", "/usr/lib/systemd/system/meercata-capture-report.service", 0o644, "systemd-unit"),
             ("packaging/systemd/system/meercata-alert-delivery.timer", "/usr/lib/systemd/system/meercata-alert-delivery.timer", 0o644, "systemd-unit"),
+            ("packaging/systemd/system/meercata-capture-report.timer", "/usr/lib/systemd/system/meercata-capture-report.timer", 0o644, "systemd-unit"),
             ("packaging/bin/meercata-ids-engine", "/usr/lib/meercata/bin/meercata-ids-engine", 0o755, "ids-lifecycle-launcher"),
             ("packaging/systemd/system/meercata-suricata-ids.service", "/usr/lib/systemd/system/meercata-suricata-ids.service", 0o644, "systemd-unit"),
             ("packaging/bin/meercata-ids-network-recovery", "/usr/lib/meercata/bin/meercata-ids-network-recovery", 0o755, "ids-lifecycle-launcher"),
@@ -873,7 +875,9 @@ def _validate_manifest(value: Any) -> None:
 def _allowed_file_path(path: PurePosixPath) -> bool:
     exact = {
         PurePosixPath("/usr/lib/systemd/system/meercata-alert-delivery.service"),
+        PurePosixPath("/usr/lib/systemd/system/meercata-capture-report.service"),
         PurePosixPath("/usr/lib/systemd/system/meercata-alert-delivery.timer"),
+        PurePosixPath("/usr/lib/systemd/system/meercata-capture-report.timer"),
         PurePosixPath("/usr/bin/meercata"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-helper"),
         PurePosixPath("/usr/lib/meercata/bin/meercata-package-lifecycle"),

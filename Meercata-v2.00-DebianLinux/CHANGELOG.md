@@ -2,6 +2,46 @@
 
 All notable v2 changes are recorded here. Entries must state the scope, affected production requirement, verification performed, and rollback or compatibility impact.
 
+## 2026-12-30 — Dev37 revision 2, public Debian build
+
+- Include the dev35 recovery update and the opt-in dev36 and dev37 reporting
+  features. Keep network details disabled by default.
+- Use the public documentation and isolated test fixtures. Verify the
+  installer checksum against a second build. The package keeps the existing
+  queue format and requires no changes to pairing credentials.
+
+## 2026-12-29 — Dev37, private network details for the capture interface
+
+- Add an optional interface snapshot to the ten-second passive IDS report.
+  Only the explicitly selected HTTPS receiver gets these settings. Existing
+  installations keep sending the original counters by default.
+- Test endpoint matching, missing helpers, replacement interfaces, address
+  limits, DNS scoping, receiver validation, expiry and administrator access.
+- Update SEC//OPS first. Remove the network opt-in and reload systemd to
+  return to counters alone. Queue formats and keys are unchanged.
+
+## 2026-12-28 — Dev36, per-sensor capture reporting
+
+- Add an opt-in ten-second timer for the paired SEC//OPS receiver. Keep the
+  normal alert schedule and outbox independent of the capture samples.
+- Send only passive capture counters, source, thresholds, interface, sample
+  time and a per-invocation identifier. Mark unverifiable capture unavailable.
+- Test restart boundaries, counter validation, HTTPS acknowledgement and
+  package lifecycle. Disable the reporting timer to stop this feature.
+  Existing installations keep their previous forwarding behavior until enabled.
+
+## 2026-12-28 — Dev35, passive IDS recovery verification
+
+- Allow one extra 120-second observation period after the usual 90 seconds
+  when capture and decoding advance without drops and TCP reassembly gaps
+  are the sole warning. Require two healthy advancing samples on the same
+  link and sensor. Record use of the extra time in verification receipts.
+- Increase the guard service timeout to 420 seconds. Preserve the restart
+  budget, pending reviews, health thresholds and state format. To revert,
+  publish the previous guard and unit together in a newer signed revision.
+- Replay recorded counters against both versions and test persistent gaps,
+  changed interfaces, late replies, missing checks, stalls and capture loss.
+
 ## 2026-12-28 — Dev34 revision 2, public Debian build
 
 - Package the dev34 update client with the public documentation and
